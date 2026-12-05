@@ -32,7 +32,7 @@ description: "[角色: user / 一线送修人] 拍照上传车辆维修报价单
 
 ### 第 2 步：确定性自检（绝不让大模型裸算金额）
 
-调用本地 CLI 对识别结果做确定性明细加总与三轨车牌台账只读预检：
+调用本地 CLI 对识别结果做确定性明细加总与三轨车牌台账只读预检（**Windows 下若存在 `.venv` 请使用 `.venv\Scripts\python.exe -m vehicle_mgmt`，并优先使用 `--items "项目1:金额;项目2:金额"` 免 JSON 转义**）：
 
 ```bash
 python -m vehicle_mgmt submit preview \
@@ -40,7 +40,7 @@ python -m vehicle_mgmt submit preview \
   --cost <费用合计> \
   --vendor "<修理厂>" \
   --repair-type "<维保类型>" \
-  --items-json '[{"proj":"项目1","amt":460},{"proj":"项目2","amt":800}]'
+  --items "项目1:460;项目2:800"
 ```
 
 ### 第 3 步：生成《待复核维修申请草稿单》交 `user` 确认
@@ -51,7 +51,7 @@ python -m vehicle_mgmt submit preview \
 
 ### 第 4 步：Hook 发起 OA 维修审批
 
-用户确认无误后，自动调用 Hook 命令向审批系统（默认本地高仿真模拟 OA `http://127.0.0.1:8592`）发起审批并自动上传报价单图片附件：
+用户确认无误后，自动调用 Hook 命令向审批系统（默认本地高仿真模拟 OA `http://127.0.0.1:8592`）发起审批并自动上传报价单图片附件（若 `:8592` 尚未启动，请先提醒或启动 `web workbench`）：
 
 ```bash
 python -m vehicle_mgmt submit create \
@@ -61,7 +61,7 @@ python -m vehicle_mgmt submit create \
   --repair-type "<维保类型>" \
   --cost <费用合计> \
   --vendor "<修理厂>" \
-  --items-json '<明细JSON>' \
+  --items "项目1:460;项目2:800" \
   --attachment "<报价单图片路径>"
 ```
 

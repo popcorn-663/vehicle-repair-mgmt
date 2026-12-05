@@ -443,7 +443,7 @@ def create_mock_oa_server(
                     attachments.append({"name": saved_name, "url": f"/attachments/{saved_name}"})
 
                 flow_log = [
-                    {"step": "1. user 拍照发起审批", "actor": drafter, "time": ts, "opinion": "通过智能体识别报价单并复核确认后自动发起"}
+                    {"step": "1. user 拍照发起审批（已流转至 admin 车管管理员待办）", "actor": drafter, "time": ts, "opinion": "通过智能体识别报价单并复核确认后自动发起，待车管管理员审批"}
                 ]
                 c.execute(
                     """INSERT INTO oa_docs(
@@ -502,6 +502,8 @@ def create_mock_oa_server(
 
             if path == "/api/reset":
                 c = connect(db_path, row_factory=True)
+                # 清理演示期间新建的 0906 及以后单据，还原 5 条标准预置待办
+                c.execute("DELETE FROM oa_docs WHERE approval_no > 'CLWXWB2026000905'")
                 for ano in (
                     "CLWXWB2026000901", "CLWXWB2026000902", "CLWXWB2026000903",
                     "CLWXWB2026000904", "CLWXWB2026000905",

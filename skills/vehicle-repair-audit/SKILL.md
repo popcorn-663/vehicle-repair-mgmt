@@ -26,6 +26,8 @@ description: "[角色: admin / 车管审核员] OA 车辆维修维保审批待�
 
 ## 标准执行流程（模拟 OA 默认模式，零内网依赖）
 
+> **Windows 提示**：若仓库内存在 `.venv`，请使用 `.venv\Scripts\python.exe -m vehicle_mgmt ...`。
+
 ```bash
 # 1. 扫描待审核待办（包含 user 角色刚刚新发起的单据）
 python -m vehicle_mgmt audit scan

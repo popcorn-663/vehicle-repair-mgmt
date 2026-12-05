@@ -160,6 +160,39 @@ def submit_to_mock_oa(
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _parse_items_arg(items_json: str, items_simple: str, items_file: str) -> list[dict[str, object]]:
+    """容错解析明细参数：支持 --items-file / --items '项目1:300;项目2:150' / --items-json."""
+    if items_file:
+        return json.loads(Path(items_file).read_text(encoding="utf-8"))
+    if items_simple:
+        out: list[dict[str, object]] = []
+        for seg in items_simple.replace("；", ";").split(";"):
+            seg = seg.strip()
+            if not seg:
+                continue
+            if ":" in seg or "：" in seg:
+                parts = seg.replace("：", ":").rsplit(":", 1)
+                proj = parts[0].strip()
+                try:
+                    amt = float(parts[1].strip().replace("¥", "").replace(",", ""))
+                except ValueError:
+                    amt = 0.0
+                out.append({"proj": proj, "amt": amt})
+            else:
+                out.append({"proj": seg, "amt": 0.0})
+        return out
+    raw = (items_json or "[]").strip()
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        # 兼容 Windows PowerShell 5.1 吞掉双引号的情况
+        import re
+        pairs = re.findall(r"proj\s*:\s*([^,}]+?)\s*,\s*amt\s*:\s*([\d.]+)", raw)
+        if pairs:
+            return [{"proj": p.strip(" '\"\t"), "amt": float(a)} for p, a in pairs]
+        raise
+
+
 def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     ap = argparse.ArgumentParser(description="user 角色：报价单复核预检与 Hook 发起 OA 审批")
@@ -169,7 +202,9 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--plate", required=True)
         p.add_argument("--cost", type=float, required=True)
+        p.add_argument("--items", default="", help="推荐简写格式（免 JSON 转义）：'全合成机油:300;三滤套装:150'")
         p.add_argument("--items-json", default="[]", help="明细 JSON 数组，如 '[{\"proj\":\"换轮胎\",\"amt\":460}]'")
+        p.add_argument("--items-file", default="", help="从 JSON 文件读取明细数组")
         p.add_argument("--vendor", default="")
         p.add_argument("--repair-type", default="故障维修")
         p.add_argument("--sender", default="")
@@ -181,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--attachment", default="", help="报价单图片路径（自动上传至 OA）")
 
     args = ap.parse_args(argv)
-    items = json.loads(args.items_json)
+    items = _parse_items_arg(args.items_json, args.items, args.items_file)
 
     if args.cmd == "preview":
         res = preview_submission(

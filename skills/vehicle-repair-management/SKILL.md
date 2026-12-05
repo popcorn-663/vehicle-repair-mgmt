@@ -12,6 +12,8 @@ description: "[角色: admin / 车管管理员] 车辆维修维保整体管理�
 
 ## 核心能力与命令速查
 
+> **Windows 提示**：若仓库内存在 `.venv`，请使用 `.venv\Scripts\python.exe -m vehicle_mgmt ...`。
+
 | 能力 | 命令 | 说明 |
 |---|---|---|
 | **一键启动双工作台** | `python -m vehicle_mgmt web workbench --open` | 同时启动维修管理 HTML 工作台 (`:8591`) + 模拟 OA 审批系统 (`:8592`) |

@@ -21,6 +21,8 @@
 
 ## 4. 首次接管快速初始化命令
 
+> **Windows 执行提示**：如仓库内存在 `.venv`，请统一使用 `.venv\Scripts\python.exe -m vehicle_mgmt ...`（避免命中系统默认 Python 占位程序）。
+
 ```bash
 # 1. 安装包（核心功能零第三方依赖；生成仿真图需 pillow）
 pip install -e .
