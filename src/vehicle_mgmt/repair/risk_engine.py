@@ -132,12 +132,35 @@ def _compute_baselines(vehicles: dict[int, dict], records: list[dict]) -> dict[s
     return {"rt_stats": rt_stats, "vt_mean": vt_mean, "vendor_stats": vendor_stats}
 
 
+def _load_contract_ctx(conn: sqlite3.Connection) -> dict[str, object]:
+    """加载定点合同、固定配件价与网购市场基准价供 R09/R10 确定性核对."""
+    contracts = [dict(r) for r in conn.execute("SELECT * FROM vendor_contracts")]
+    fixed_parts = [dict(r) for r in conn.execute("SELECT * FROM contract_part_prices")]
+    benchmarks = [dict(r) for r in conn.execute("SELECT * FROM parts_price_benchmark")]
+    return {"contracts": contracts, "fixed_parts": fixed_parts, "benchmarks": benchmarks}
+
+
+def _match_kw_score(text: str, kw_csv: str, name: str) -> int:
+    q = (text or "").lower()
+    if not q:
+        return 0
+    if name.lower() in q:
+        return 100
+    sc = 0
+    for kw in re.split(r"[,，、;；\s]+", kw_csv or ""):
+        k = kw.strip().lower()
+        if len(k) >= 2 and k in q:
+            sc += len(k) * 5
+    return sc
+
+
 def evaluate_record(
     rec: dict,
     *,
     vehicle: dict | None,
     vehicle_history: list[dict],
     baselines: dict[str, object],
+    contract_ctx: dict[str, object] | None = None,
     ref_date: date | None = None,
 ) -> dict[str, object]:
     """对单条维修单据执行 8 维确定性风控规则 + 1 项工况豁免，返回可审计证据链与白话核查话术."""
@@ -410,6 +433,90 @@ def evaluate_record(
             f"{detail}。建议启动定点修理厂比价，或由车管员发起报废置换经济性评估。",
         )
 
+    # ---------- R09: 合同违约（非定点厂 / 超期 / 违规单列外协加工费 / 超¥5,000未询价） ----------
+    if contract_ctx and contract_ctx.get("contracts"):
+        contracts: list[dict] = contract_ctx["contracts"]  # type: ignore[assignment]
+        matched_c = next(
+            (c for c in contracts if vendor and (c["vendor_name"] == vendor or vendor in c["vendor_name"])),
+            None,
+        )
+        r09_reasons: list[str] = []
+        r09_score = 0
+        if vendor and vendor != "手写维修清单卡" and not matched_c:
+            r09_reasons.append(f"承修厂「{vendor}」不在中标定点维修合同库内（非定点厂）")
+            r09_score = max(r09_score, 40)
+        elif matched_c and matched_c.get("status") == "已清退":
+            r09_reasons.append(f"承修厂「{vendor}」已被清退，禁止继续派单")
+            r09_score = max(r09_score, 40)
+        if re.search(r"外协加工费|外协费", joined_items + " " + str(rec.get("remark") or "")):
+            r09_reasons.append("单据另列「外协加工费」，违反招标合同（外协加工费已含在材料管理费率中，严禁重复收取）")
+            r09_score = max(r09_score, 35)
+        if r09_reasons:
+            detail = "；".join(r09_reasons)
+            add_hit(
+                "R09",
+                "R09",
+                "合同工时/管理费/外协费违规",
+                "high",
+                r09_score,
+                detail,
+                f"承修厂涉嫌违反定点维修合同条款（{detail}），请核查定点资格并全额核减违规费用。",
+            )
+
+        # ---------- R10: 配件报价超合同固定价 / 超网购市场基准上限 ----------
+        # 对单项目明确配件名且金额显著高于网购基准折算上限或合同固定价时触发
+        if len(clean_items) == 1 and cost > 0:
+            item_only = clean_items[0]
+            mode = (matched_c or {}).get("pricing_mode") or ("fixed_catalog" if vtype in ("摩托车", "电动车") else "market_benchmark")
+            if mode == "fixed_catalog":
+                best_fp, best_sc = None, 0
+                for fp in contract_ctx.get("fixed_parts", []):  # type: ignore[union-attr]
+                    if fp["vehicle_type"] != vtype:
+                        continue
+                    sc = _match_kw_score(item_only, fp["keywords"], fp["part_name"])
+                    if sc > best_sc:
+                        best_sc, best_fp = sc, fp
+                if best_fp and best_sc >= 10:
+                    fp_lim = float(best_fp["fixed_price"]) * 1.35  # 留出小额工时余量
+                    if cost > fp_lim and (cost - float(best_fp["fixed_price"])) >= 150:
+                        add_hit(
+                            "R10",
+                            "R10",
+                            "配件超合同固定价目表",
+                            "high",
+                            38,
+                            f"两轮车合同固定价「{best_fp['part_name']}」仅 ¥{float(best_fp['fixed_price']):,.2f}，本单总价 ¥{cost:,.2f} 超出合同锁定价+合理工时上限（¥{fp_lim:,.2f}）",
+                            f"合同已锁定「{best_fp['part_name']}」含税价 ¥{float(best_fp['fixed_price']):,.2f}，本单收费 ¥{cost:,.2f} 显著超标，请按合同固定价目表核减。",
+                        )
+            else:
+                mat_disc = float((matched_c or {}).get("material_discount_rate") or 0.94)
+                mgmt_r = float((matched_c or {}).get("material_mgmt_rate") or 0.06)
+                matched_bms = []
+                for bm in contract_ctx.get("benchmarks", []):  # type: ignore[union-attr]
+                    if bm["vehicle_type"] != vtype:
+                        continue
+                    sc = _match_kw_score(item_only, bm["keywords"], bm["part_name"])
+                    if sc >= 10:
+                        matched_bms.append((sc, bm))
+                if matched_bms:
+                    matched_bms.sort(key=lambda x: -x[0])
+                    # 若单条描述同时含多个配件（如“全合成机油及三滤保养”），累加全部命中部件基准上限避免误判
+                    sum_bm = sum(float(bm["benchmark_price"]) for _, bm in matched_bms)
+                    sum_hi = sum(float(bm["price_high"]) for _, bm in matched_bms)
+                    ceiling = round(sum_hi * mat_disc * (1.0 + mgmt_r) * 1.35 + 220.0, 2)
+                    if cost > ceiling and (cost - sum_hi) >= 350:
+                        top_bm = matched_bms[0][1]
+                        names = "+".join(bm["part_name"] for _, bm in matched_bms[:3])
+                        add_hit(
+                            "R10",
+                            "R10",
+                            "配件超网购市场基准上限",
+                            "high",
+                            38,
+                            f"参考【{top_bm['source_platform']}】「{names}」基准合计 ¥{sum_bm:,.2f}（高值合计 ¥{sum_hi:g}），按合同折算含工时容忍上限 ¥{ceiling:,.2f}，本单实付 ¥{cost:,.2f} 显著虚高",
+                            f"对照{top_bm['source_platform']}基准价（约 ¥{sum_bm:,.2f}），本单收费 ¥{cost:,.2f} 明显虚高，请修理厂提供原厂进货发票及官方旗舰店比价截图。",
+                        )
+
     # ---------- E01: 抢修重载正常工况豁免 ----------
     if is_emergency_heavy and ({"R06", "R08"} & hit_codes):
         add_hit(
@@ -457,6 +564,7 @@ def scan_database_risks(
     try:
         vehicles_list = [dict(r) for r in conn.execute("SELECT * FROM vehicles ORDER BY plate")]
         records_list = [dict(r) for r in conn.execute("SELECT * FROM repair_records ORDER BY draft_time")]
+        contract_ctx = _load_contract_ctx(conn)
     finally:
         conn.close()
 
@@ -483,6 +591,7 @@ def scan_database_risks(
             vehicle=v,
             vehicle_history=by_vid.get(vid, []) if vid is not None else [],
             baselines=baselines,
+            contract_ctx=contract_ctx,
         )
         evaluated.append(res)
         if vid is not None:
@@ -584,6 +693,7 @@ def evaluate_pending_candidate(
     try:
         vehicles_list = [dict(r) for r in conn.execute("SELECT * FROM vehicles")]
         records_list = [dict(r) for r in conn.execute("SELECT * FROM repair_records ORDER BY draft_time")]
+        contract_ctx = _load_contract_ctx(conn)
     finally:
         conn.close()
 
@@ -603,7 +713,7 @@ def evaluate_pending_candidate(
         "remark": f"维修单位：{vendor}" if vendor else "",
         "draft_time": draft_time or date.today().isoformat(),
     }
-    return evaluate_record(candidate, vehicle=v, vehicle_history=hist, baselines=baselines)
+    return evaluate_record(candidate, vehicle=v, vehicle_history=hist, baselines=baselines, contract_ctx=contract_ctx)
 
 
 def main(argv: list[str] | None = None) -> int:

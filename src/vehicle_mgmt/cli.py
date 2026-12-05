@@ -32,8 +32,14 @@ admin 角色（车管审核与资产分析）:
   repair import-excel  增量分析/落库月度维保审批 Excel (--analyze / --commit)
   repair update-ledger 台账同步更新（默认干跑，--apply 备份后落库）
   repair profile       生成单车维修档案 HTML 交付页
-  repair risk-scan     全库或单车运行 8 维确定性异常与套现风控扫描
+  repair risk-scan     全库或单车运行 10 维确定性异常与套现风控扫描
   repair audit-db      审计维修库数据质量（可选 --fix-hygiene --apply）
+
+定点维修企业、合同与核价基准:
+  contract list        查看中标定点维修企业、合同期限、工时价与折扣率台账
+  contract add         采购完成后录入新的定点维修合同（自动备份）
+  contract benchmarks  查看标准工时定额库、固定配件价目表与网购市场基准价库
+  contract check-quote 按合同条款、工时定额与网购基准价实时核验报价单合规性
 
 本地 HTML 管理工作台与模拟 OA:
   web workbench        一键同时启动「维修管理工作台 (:8591)」与「模拟 OA (:8592)」
@@ -99,6 +105,10 @@ def main(argv: list[str] | None = None) -> int:
         if action == "enrich":
             from vehicle_mgmt.oa_audit.enrich import main as fn
             return fn(rest)
+
+    if domain == "contract" and action in ("list", "add", "benchmarks", "check-quote"):
+        from vehicle_mgmt.repair.contract import main as fn
+        return fn([action, *rest])
 
     if domain == "web":
         if action == "workbench":

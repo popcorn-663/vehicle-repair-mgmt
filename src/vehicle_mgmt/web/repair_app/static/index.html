@@ -165,7 +165,7 @@
         车智管 · 车辆维修维保管理与智能风控工作台
         <span class="pill-mode" id="modeBadge">加载中…</span>
       </h1>
-      <div class="sub">确定性 8 维异常/套现风控引擎 + 三轨制车队台账 + 单车全生命周期深度诊断（解决“非专业人员管专业维修”决策失能）</div>
+      <div class="sub">采购合同源头管控 + 10 维确定性异常/套现/合同违约风控引擎 + 三轨车队台账 + 单车全生命周期深度诊断</div>
     </div>
     <div class="hero-actions">
       <div class="hero-meta" id="headerInfo">正在读取数据库…</div>
@@ -180,16 +180,17 @@
       <input class="quick-input" id="globalPlateInput" list="plateDatalist" placeholder="输入车牌号 / 负责人 / 车型（如 粤X8820A、粤X1017B、EV3912）…">
       <datalist id="plateDatalist"></datalist>
       <button class="btn-go" id="btnGlobalLookup">立即查单车档案 →</button>
-      <button class="btn-hero" id="btnJumpRisk">🚨 查看 8 维异常/套现风控标准</button>
+      <button class="btn-hero" id="btnJumpRisk">🚨 10 维异常/套现标准</button>
+      <button class="btn-hero" id="btnJumpContract">📑 合同与网购基准核价</button>
     </div>
     <div class="quick-chips">
       <span class="lbl">🔥 演示快捷入口：</span>
       <button class="chip chip-danger" data-jump-plate="粤X8820A">🔴 粤X8820A（4.29×背离+超频换电瓶+科目夹带）</button>
       <button class="chip chip-danger" data-jump-plate="粤X1017B">🔴 粤X1017B（临界拆单套现+黑箱项目）</button>
       <button class="chip chip-danger" data-jump-plate="EV3912">🔴 EV3912（电动车报机油/跨车型错配）</button>
+      <button class="chip chip-danger" data-jump-plate="粤X6612B">🔴 粤X6612B（非定点厂+外协费+刹车片虚高）</button>
       <button class="chip chip-shield" data-jump-plate="粤X0098Q">🛡️ 粤X0098Q（抢修重载车 E01豁免）</button>
       <button class="chip" data-jump-plate="粤XM3021">🏍️ 粤XM3021（巡检摩托）</button>
-      <button class="chip" data-jump-plate="EV3968">⚡ EV3968（巡检电动车）</button>
     </div>
   </div>
 </div>
@@ -198,6 +199,7 @@
   <div class="nav-inner" id="tabs">
     <button data-tab="overview" class="active">📊 数据总览与预警</button>
     <button data-tab="risk">🚨 异常与套现风控中心 <span class="nav-badge nav-badge-red" id="navRiskBadge">0</span></button>
+    <button data-tab="contracts">📑 定点企业与合同核价</button>
     <button data-tab="vehicle">🚗 单车档案与深度诊断</button>
     <button data-tab="records">📋 维修记录检索</button>
     <button data-tab="stats">📈 统计分析与修理厂比价</button>
@@ -255,8 +257,8 @@
 
     <div class="panel">
       <div class="panel-head">
-        <h2>📐 解决“非专业人员管专业维修”：8 维确定性异常/套现判定标准矩阵 + 1 项工况豁免</h2>
-        <span class="tag risk-info">确定性 Python 规则引擎 + 结构化维保知识库（非大模型拍脑袋）</span>
+        <h2>📐 解决“非专业人员管专业维修”：10 维确定性异常/套现/合同违约判定标准（R01~R10 + E01）</h2>
+        <span class="tag risk-info">确定性 Python 规则引擎 + 采购合同 + 网购配件基准库（非大模型拍脑袋）</span>
       </div>
       <div class="summary-line">
         <strong>三级处置红绿灯：</strong>
@@ -338,6 +340,116 @@
             <th class="num">费用(¥)</th><th>触发规则、量化证据链与白话追问话术</th>
           </tr></thead>
           <tbody id="riskListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2.5: 定点维修企业、合同与网购基准核价 -->
+  <section class="tab" id="tab-contracts">
+    <div class="kpi-grid" id="contractKpiGrid"></div>
+
+    <!-- 定点企业与合同台账 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📑 预选承包商（定点维修企业）与中标合同台账（全生命周期管理起点）</h2>
+        <button class="btn btn-pri btn-sm" id="btnToggleAddContract">+ 采购完成：录入新中标合同</button>
+      </div>
+      <div id="addContractBox" style="display:none;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:13px;margin-bottom:14px;">
+        <div class="sim-grid">
+          <div class="sim-field"><label>合同编号</label><input id="ncNo" placeholder="如 HT-2026-CAR-04"></div>
+          <div class="sim-field"><label>中标维修企业名称</label><input id="ncVendor" placeholder="如 星城新锐汽车服务有限公司"></div>
+          <div class="sim-field"><label>适用车型</label><select id="ncVtypes"><option value="汽车">汽车</option><option value="摩托车">摩托车</option><option value="摩托车,电动车">摩托车,电动车</option></select></div>
+          <div class="sim-field"><label>计价模式</label><select id="ncMode"><option value="market_benchmark">汽车：网购基准价×采购折扣+管理费</option><option value="fixed_catalog">摩托/电动：合同固定配件价目表</option></select></div>
+          <div class="sim-field"><label>开始日期</label><input id="ncStart" value="2026-03-01"></div>
+          <div class="sim-field"><label>结束日期</label><input id="ncEnd" value="2027-02-28"></div>
+          <div class="sim-field"><label>工时单价(元/工时,≤26)</label><input id="ncLabor" type="number" step="0.5" value="22"></div>
+          <div class="sim-field"><label>工时折扣率(0~1)</label><input id="ncLaborDisc" type="number" step="0.01" value="0.95"></div>
+          <div class="sim-field"><label>材料管理费率(≤0.10)</label><input id="ncMgmt" type="number" step="0.01" value="0.06"></div>
+          <div class="sim-field"><label>材料采购折扣率(≤1.0)</label><input id="ncMatDisc" type="number" step="0.01" value="0.94"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-pri btn-sm" id="btnSubmitContract">确认录入合同（自动备份写库）</button>
+          <span id="ncMsg" style="font-size:12px;color:var(--sub);"></span>
+        </div>
+      </div>
+      <div class="summary-line">
+        <strong>统一合同计价公式：</strong>
+        <code>结算总价 = 工时定额 × 合同工时单价×折扣 + 配件基准价 × 材料采购折扣率 × (1 + 材料管理费率)</code>
+        ｜ <strong>合同红线：</strong>外协加工费已含在材料管理费内严禁重复收取；单次超 ¥5,000 须触发第三方询价；普通修质保 6 个月 / 大修(≥1万) 12 个月。
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>合同状态</th><th>合同编号 / 片区</th><th>中标维修企业</th><th>适用车型 / 计价模式</th><th>合同期限</th>
+            <th class="num">工时单价×折扣</th><th class="num">材料折扣 / 管理费率</th><th>质保期</th><th>履约评分(900分制)</th>
+          </tr></thead>
+          <tbody id="contractTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 合同合规与配件核价试算器 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>⚡ 报价单合同合规与配件基准实时核价器（查工时单价 + 查工时定额 + 查管理费/外协费 + 查固定价/网购基准）</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="fillContractSim('car_bad')">用例1：汽车超工时+收外协费+配件虚高</button>
+          <button class="btn btn-sm" onclick="fillContractSim('moto_bad')">用例2：摩托配件超合同固定价目表</button>
+          <button class="btn btn-sm" onclick="fillContractSim('car_ok')">用例3：完全符合中标合同放行</button>
+        </div>
+      </div>
+      <div class="sim-grid">
+        <div class="sim-field"><label>承修修理厂</label><input id="csVendor" value="星城恒通汽车服务有限公司"></div>
+        <div class="sim-field"><label>车型</label><select id="csVtype"><option value="汽车" selected>汽车</option><option value="摩托车">摩托车</option><option value="电动车">电动车</option></select></div>
+        <div class="sim-field"><label>维修工时项目</label><input id="csLaborItem" value="更换前轮刹车片"></div>
+        <div class="sim-field"><label>申报工时数(h)</label><input id="csLaborHrs" type="number" step="0.1" value="3.5"></div>
+        <div class="sim-field"><label>申报工时单价(元/h)</label><input id="csLaborPrice" type="number" step="0.5" value="35"></div>
+        <div class="sim-field"><label>更换配件名称</label><input id="csPartName" value="前轮刹车片"></div>
+        <div class="sim-field"><label>申报配件单价(元)</label><input id="csPartPrice" type="number" step="1" value="880"></div>
+        <div class="sim-field"><label>材料管理费率(如0.06)</label><input id="csMgmtRate" type="number" step="0.01" value="0.12"></div>
+        <div class="sim-field"><label>另列外协加工费(元)</label><input id="csOutsource" type="number" step="10" value="180"></div>
+      </div>
+      <button class="btn btn-pri" id="btnRunContractSim">立即执行合同与网购基准核价</button>
+      <div id="contractSimResult" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- 配件价格三级锚定基准体系 + 两张基准表 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📘 中国汽配网购参考基准体系（解决汽车“市场价猫腻”）与两轮车固定价目表</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-pri btn-sm" id="btnShowMarketBm">汽车网购市场基准价库</button>
+          <button class="btn btn-sm" id="btnShowFixedBm">摩托/电动车合同固定价目表</button>
+          <button class="btn btn-sm" id="btnShowQuotas">标准维修工时定额表</button>
+        </div>
+      </div>
+      <div id="channelTierBox" class="diag-grid" style="margin-bottom:12px;"></div>
+      <div id="bmMarketWrap" style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>配件名称</th><th>参考品牌/规格</th><th>单位</th><th class="num">网购基准价(¥)</th>
+            <th class="num">合理价格区间(¥)</th><th class="num">按中标合同折算上限(¥)</th><th>权威查价来源</th><th>定期快照日期</th>
+          </tr></thead>
+          <tbody id="bmMarketBody"></tbody>
+        </table>
+      </div>
+      <div id="bmFixedWrap" style="display:none;overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>车型</th><th>定点承修厂</th><th>合同锁定配件名</th><th>规格型号</th><th>单位</th>
+            <th class="num">合同固定含税价(¥)</th><th>质保期</th>
+          </tr></thead>
+          <tbody id="bmFixedBody"></tbody>
+        </table>
+      </div>
+      <div id="bmQuotasWrap" style="display:none;overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>定额编码</th><th>车型</th><th>所属总成</th><th>标准维修项目</th><th>单位</th>
+            <th class="num">标准工时定额(h)</th><th>基本工时合并与执行规则</th>
+          </tr></thead>
+          <tbody id="bmQuotasBody"></tbody>
         </table>
       </div>
     </div>
@@ -592,6 +704,7 @@ async function boot(){
   renderOverviewRiskTable();
   renderOverviewCharts();
   renderRiskCenter();
+  renderContractCenter();
   initFilters();
   renderRecords();
   initVehicleTab();
@@ -601,6 +714,7 @@ async function boot(){
   $("btnGlobalLookup").onclick = ()=> jumpToVehicle($("globalPlateInput").value);
   $("globalPlateInput").addEventListener("keydown", e=>{ if(e.key==="Enter") jumpToVehicle($("globalPlateInput").value); });
   $("btnJumpRisk").onclick = ()=> switchTab("risk");
+  $("btnJumpContract").onclick = ()=> switchTab("contracts");
   document.querySelectorAll("[data-jump-plate]").forEach(btn=>{
     btn.onclick = ()=> jumpToVehicle(btn.dataset.jumpPlate);
   });
@@ -950,6 +1064,230 @@ async function runRiskSimulator(){
       <strong>对象：${esc(res.plate||plate)}（${esc(res.vehicle_type||"未知车型")}）· ${esc(repair_type)} · ${FMT(cost)}</strong>
     </div>
     ${hitsHtml}${qsHtml}
+  </div>`;
+}
+
+/* ---------- TAB 2.5: 定点企业、合同与网购基准核价 ---------- */
+function renderContractCenter(){
+  const cb = DATA.contracts_bundle || {contracts:[], labor_quotas:[], fixed_part_prices:[], market_benchmarks:[], benchmark_channels:[]};
+  const cs = cb.contracts || [];
+  const activeCnt = cs.filter(c=>c.computed_status==="生效中").length;
+  const expiringCnt = cs.filter(c=>c.computed_status==="即将到期").length;
+
+  $("contractKpiGrid").innerHTML = kpis([
+    ["中标定点维修企业", cs.length + " 家", `生效中 ${activeCnt} 家 · 即将到期 ${expiringCnt} 家`],
+    ["汽车网购基准价快照", (cb.market_benchmarks||[]).length + " 项", "锚定京东自营 / 途虎养车 / 开思B2B / 天猫旗舰"],
+    ["两轮车合同固定价目", (cb.fixed_part_prices||[]).length + " 项", "摩托车/电动车常见配件 1:1 刚性锁价"],
+    ["标准维修工时定额库", (cb.labor_quotas||[]).length + " 项", "覆盖发动机/制动/底盘/电气/两轮专项定额"]
+  ]);
+
+  $("contractTableBody").innerHTML = cs.map(c=>{
+    const stCls = c.computed_status==="生效中" ? "risk-low" : (c.computed_status==="即将到期" ? "risk-medium" : "risk-high");
+    const modeTag = c.pricing_mode==="fixed_catalog"
+      ? '<span class="tag risk-info">固定配件价目表</span>'
+      : '<span class="tag tag-audit">网购基准×折扣+管理费</span>';
+    const effLabor = (c.labor_unit_price * c.labor_discount_rate).toFixed(1);
+    return `<tr>
+      <td><span class="tag ${stCls}">${esc(c.computed_status)}</span>${c.days_left!=null?`<div style="font-size:11px;color:var(--muted);">剩 ${c.days_left} 天</div>`:""}</td>
+      <td><span class="mono">${esc(c.contract_no)}</span><div style="font-size:11.5px;color:var(--sub);">${esc(c.service_zone)}</div></td>
+      <td><strong>${esc(c.vendor_name)}</strong><div style="font-size:11.5px;color:var(--sub);">${esc(c.notes||"")}</div></td>
+      <td>${esc(c.vehicle_types)}<div style="margin-top:3px;">${modeTag}</div></td>
+      <td style="white-space:nowrap;font-size:12px;">${esc(c.start_date)} ~<br>${esc(c.end_date)}</td>
+      <td class="num"><strong>¥${c.labor_unit_price}/h × ${(c.labor_discount_rate*100).toFixed(0)}%</strong><div style="font-size:11.5px;color:var(--green);">折后 ¥${effLabor}/h</div></td>
+      <td class="num">折扣 <strong>${(c.material_discount_rate*100).toFixed(0)}%</strong><br>管理费 <strong>${(c.material_mgmt_rate*100).toFixed(1)}%</strong></td>
+      <td style="font-size:12px;">普通 ${c.warranty_normal_months}月<br>大修 ${c.warranty_major_months}月</td>
+      <td><strong>${c.eval_score} 分（${esc(c.eval_grade)}）</strong></td>
+    </tr>`;
+  }).join("");
+
+  $("channelTierBox").innerHTML = (cb.benchmark_channels||[]).map(ch=>
+    `<div class="diag-card"><div class="t">${esc(ch.tier)}</div><div class="v" style="font-size:13.5px;margin:5px 0;">${esc(ch.platforms)}</div><div class="d">${esc(ch.scope)}</div></div>`
+  ).join("");
+
+  $("bmMarketBody").innerHTML = (cb.market_benchmarks||[]).map(b=>`<tr>
+    <td><strong>${esc(b.part_name)}</strong></td>
+    <td style="font-size:12px;color:var(--sub);">${esc(b.spec)}</td>
+    <td>${esc(b.unit)}</td>
+    <td class="num"><strong>${FMT(b.benchmark_price)}</strong></td>
+    <td class="num">${FMT0(b.price_low)} ~ ${FMT0(b.price_high)}</td>
+    <td class="num" style="color:var(--primary);font-weight:700;">${FMT(b.est_contract_ceiling)}</td>
+    <td><span class="tag risk-info">${esc(b.source_platform)}</span><div style="font-size:11px;color:var(--muted);">${esc(b.ref_channel)}</div></td>
+    <td class="mono" style="font-size:12px;">${esc(b.updated_at)}</td>
+  </tr>`).join("");
+
+  $("bmFixedBody").innerHTML = (cb.fixed_part_prices||[]).map(p=>`<tr>
+    <td>${esc(p.vehicle_type)}</td>
+    <td>${esc(p.vendor_name)}</td>
+    <td><strong>${esc(p.part_name)}</strong></td>
+    <td style="font-size:12px;color:var(--sub);">${esc(p.spec)}</td>
+    <td>${esc(p.unit)}</td>
+    <td class="num"><strong style="color:var(--primary);">${FMT(p.fixed_price)}</strong></td>
+    <td>${p.warranty_months} 个月</td>
+  </tr>`).join("");
+
+  $("bmQuotasBody").innerHTML = (cb.labor_quotas||[]).map(q=>`<tr>
+    <td class="mono">${esc(q.item_code)}</td>
+    <td>${esc(q.vehicle_type)}</td>
+    <td>${esc(q.subsystem)}</td>
+    <td><strong>${esc(q.item_name)}</strong></td>
+    <td>${esc(q.unit)}</td>
+    <td class="num"><strong>${q.std_hours} h</strong></td>
+    <td style="font-size:12px;color:var(--sub);">${esc(q.base_hours_rule)}</td>
+  </tr>`).join("");
+
+  // 切换三张基准子表
+  const switchBm = (which)=>{
+    $("bmMarketWrap").style.display = which==="market" ? "block" : "none";
+    $("bmFixedWrap").style.display = which==="fixed" ? "block" : "none";
+    $("bmQuotasWrap").style.display = which==="quotas" ? "block" : "none";
+    $("btnShowMarketBm").classList.toggle("btn-pri", which==="market");
+    $("btnShowFixedBm").classList.toggle("btn-pri", which==="fixed");
+    $("btnShowQuotas").classList.toggle("btn-pri", which==="quotas");
+  };
+  $("btnShowMarketBm").onclick = ()=> switchBm("market");
+  $("btnShowFixedBm").onclick = ()=> switchBm("fixed");
+  $("btnShowQuotas").onclick = ()=> switchBm("quotas");
+
+  $("btnToggleAddContract").onclick = ()=>{
+    const box = $("addContractBox");
+    box.style.display = box.style.display==="none" ? "block" : "none";
+  };
+  $("btnSubmitContract").onclick = async ()=>{
+    const payload = {
+      contract_no: $("ncNo").value.trim(),
+      vendor_name: $("ncVendor").value.trim(),
+      vehicle_types: $("ncVtypes").value,
+      pricing_mode: $("ncMode").value,
+      start_date: $("ncStart").value.trim(),
+      end_date: $("ncEnd").value.trim(),
+      labor_unit_price: parseFloat($("ncLabor").value||"22"),
+      labor_discount_rate: parseFloat($("ncLaborDisc").value||"1"),
+      material_mgmt_rate: parseFloat($("ncMgmt").value||"0.06"),
+      material_discount_rate: parseFloat($("ncMatDisc").value||"0.95")
+    };
+    if(!payload.contract_no || !payload.vendor_name){ $("ncMsg").textContent = "请填写合同编号与企业名称"; return; }
+    if(IS_OFFLINE){
+      DATA.contracts_bundle.contracts.push(Object.assign({}, payload, {
+        service_zone:"新增标段", eval_score:850, eval_grade:"优", computed_status:"生效中", days_left:365,
+        warranty_normal_months:6, warranty_major_months:12, notes:"离线演示临时录入"
+      }));
+      renderContractCenter();
+      $("ncMsg").textContent = "✅ 已录入当前演示视图（联机模式将自动备份并持久化写入 SQLite）";
+      return;
+    }
+    const r = await fetch("/api/contracts", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+    const j = await r.json();
+    if(!r.ok){ $("ncMsg").textContent = "❌ " + (j.error||"录入失败"); return; }
+    $("ncMsg").textContent = "✅ 合同已备份并写入数据库，正在热刷新…";
+    setTimeout(()=>location.reload(), 600);
+  };
+  $("btnRunContractSim").onclick = runContractSimulator;
+}
+
+function fillContractSim(kind){
+  if(kind==="car_bad"){
+    $("csVendor").value="星城恒通汽车服务有限公司"; $("csVtype").value="汽车";
+    $("csLaborItem").value="更换前轮刹车片"; $("csLaborHrs").value="3.5"; $("csLaborPrice").value="35";
+    $("csPartName").value="前轮刹车片"; $("csPartPrice").value="880"; $("csMgmtRate").value="0.12"; $("csOutsource").value="180";
+  } else if(kind==="moto_bad"){
+    $("csVendor").value="星城安捷摩配维修中心"; $("csVtype").value="摩托车";
+    $("csLaborItem").value="摩托车离合器总成更换"; $("csLaborHrs").value="3.0"; $("csLaborPrice").value="28";
+    $("csPartName").value="原厂离合器总成"; $("csPartPrice").value="680"; $("csMgmtRate").value="0.05"; $("csOutsource").value="0";
+  } else {
+    $("csVendor").value="星城恒通汽车服务有限公司"; $("csVtype").value="汽车";
+    $("csLaborItem").value="更换前轮刹车片"; $("csLaborHrs").value="1.2"; $("csLaborPrice").value="20.5";
+    $("csPartName").value="前轮刹车片"; $("csPartPrice").value="430"; $("csMgmtRate").value="0.06"; $("csOutsource").value="0";
+  }
+  runContractSimulator();
+}
+
+function evalContractOfflineJS(p){
+  const cb = DATA.contracts_bundle || {contracts:[], labor_quotas:[], fixed_part_prices:[], market_benchmarks:[]};
+  const c = (cb.contracts||[]).find(x=>x.vendor_name===p.vendor_name || (p.vendor_name && x.vendor_name.includes(p.vendor_name)));
+  const findings = [], qs = [];
+  let ded = 0, score = 0;
+  const add = (id, title, status, detail, delta=0, d=0, q="")=>{
+    score += delta; ded = Math.round((ded + d)*100)/100;
+    findings.push({rule_id:id, title, status, detail, deduction:Math.round(d*100)/100});
+    if(q) qs.push(q);
+  };
+  if(!c){ add("R09","定点资格核验","fail",`「${p.vendor_name}」不在定点合同库内`,40,0,"请核实非定点厂派单审批依据。"); }
+  else { add("CONTRACT","定点资格与合同有效期","pass",`有效中标厂 ${c.vendor_name}（${c.contract_no}，履约「${c.eval_grade}」${c.eval_score}分）`); }
+  const effL = c ? Math.round(c.labor_unit_price * c.labor_discount_rate * 100)/100 : 26;
+  const mgmtMax = c ? c.material_mgmt_rate : 0.10;
+  const matDisc = c ? c.material_discount_rate : 1.0;
+  const mode = c ? c.pricing_mode : (p.vehicle_type==="汽车"?"market_benchmark":"fixed_catalog");
+  if(p.labor_unit_price > effL + 0.01){
+    const ov = (p.labor_unit_price - effL)*(p.labor_hours||1);
+    add("R09","工时单价超合同限价","fail",`报价 ¥${p.labor_unit_price}/h > 合同折后上限 ¥${effL}/h，建议核减 ¥${ov.toFixed(2)}`,35,ov,`请按合同折后工时单价 ¥${effL}/h 核减。`);
+  } else { add("LABOR_PRICE","工时单价合规","pass",`报价 ¥${p.labor_unit_price}/h ≤ 合同折后上限 ¥${effL}/h`); }
+  const qHit = (cb.labor_quotas||[]).find(q=>q.vehicle_type===p.vehicle_type && (p.labor_item.includes(q.item_name) || q.keywords.split(",").some(k=>k&&p.labor_item.includes(k))));
+  if(qHit && p.labor_hours > qHit.std_hours * 1.2 + 0.05){
+    const ov = (p.labor_hours - qHit.std_hours)*p.labor_unit_price;
+    add("R09","申报工时超行业定额","fail",`「${qHit.item_name}」标准 ${qHit.std_hours}h，申报 ${p.labor_hours}h 超标，建议核减 ¥${ov.toFixed(2)}`,30,ov,`请按标准工时定额 ${qHit.std_hours}h 核减超报工时。`);
+  } else if(qHit){ add("LABOR_QUOTA","工时定额合规","pass",`匹配「${qHit.item_name}」标准 ${qHit.std_hours}h，申报 ${p.labor_hours}h 合理`); }
+  if(p.mgmt_rate > mgmtMax + 0.0001){ add("R09","材料管理费率超上限","fail",`报价 ${(p.mgmt_rate*100).toFixed(1)}% > 合同 ${(mgmtMax*100).toFixed(1)}%`,30,0,"请按合同材料管理费率重算。"); }
+  if(p.outsource_fee > 0){ add("R09","违规重复收取外协加工费","fail",`另列外协加工费 ¥${p.outsource_fee}（招标规定外协费已含在材料管理费内，严禁重复收取）`,35,p.outsource_fee,`请全额核减违规外协加工费 ¥${p.outsource_fee}。`); }
+  if(mode==="fixed_catalog"){
+    const fp = (cb.fixed_part_prices||[]).find(x=>x.vehicle_type===p.vehicle_type && (p.part_name.includes(x.part_name) || x.keywords.split(",").some(k=>k&&p.part_name.includes(k))));
+    if(fp && p.part_price > fp.fixed_price + 0.01){
+      const ov = p.part_price - fp.fixed_price;
+      add("R10","配件超合同固定价目表","fail",`合同锁定「${fp.part_name}」含税价 ¥${fp.fixed_price}，本单报 ¥${p.part_price}，建议核减 ¥${ov.toFixed(2)}`,38,ov,`请按合同固定价 ¥${fp.fixed_price} 结算。`);
+    } else if(fp){ add("PART_FIXED","配件符合合同固定价","pass",`匹配合同固定价 ¥${fp.fixed_price}，报价 ¥${p.part_price} 合规`); }
+  } else {
+    const bm = (cb.market_benchmarks||[]).find(x=>x.vehicle_type===p.vehicle_type && (p.part_name.includes(x.part_name) || x.keywords.split(",").some(k=>k&&p.part_name.includes(k))));
+    if(bm){
+      const allow = Math.round(bm.benchmark_price * matDisc * (1+mgmtMax)*100)/100;
+      const maxAllow = Math.round(bm.price_high * matDisc * (1+mgmtMax) * 1.15 * 100)/100;
+      if(p.part_price > maxAllow){
+        const ov = p.part_price - allow;
+        add("R10","配件超网购市场基准上限","fail",`参考【${bm.source_platform}】「${bm.part_name}」基准 ¥${bm.benchmark_price}，按合同公式折算合理价 ¥${allow}（容忍上限 ¥${maxAllow}），本单报 ¥${p.part_price}，建议核减 ¥${ov.toFixed(2)}`,38,ov,`请提供原厂进货发票及${bm.source_platform}同型号比价截图。`);
+      } else { add("PART_MARKET","配件符合网购基准","pass",`参考【${bm.source_platform}】折算合理价 ¥${allow}，本单报 ¥${p.part_price} 合理`); }
+    }
+  }
+  const hasFail = findings.some(f=>f.status==="fail");
+  const verdict = hasFail ? "fail" : (score>=15 ? "warn" : "pass");
+  return {
+    verdict,
+    verdict_label: verdict==="fail" ? "🔴 合同核价不通过（存在违约或虚高报价）" : (verdict==="warn" ? "🟡 建议复核询价" : "🟢 符合中标合同与价格基准（可放行）"),
+    suggested_deduction: ded,
+    findings, audit_questions: qs
+  };
+}
+
+async function runContractSimulator(){
+  const payload = {
+    vendor_name: $("csVendor").value.trim(),
+    vehicle_type: $("csVtype").value,
+    labor_item: $("csLaborItem").value.trim(),
+    labor_hours: parseFloat($("csLaborHrs").value||"0"),
+    labor_unit_price: parseFloat($("csLaborPrice").value||"0"),
+    part_name: $("csPartName").value.trim(),
+    part_price: parseFloat($("csPartPrice").value||"0"),
+    mgmt_rate: parseFloat($("csMgmtRate").value||"0"),
+    outsource_fee: parseFloat($("csOutsource").value||"0")
+  };
+  let res;
+  if(!IS_OFFLINE){
+    try{
+      const r = await fetch("/api/check-contract-quote", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+      res = await r.json();
+    }catch(e){ res = evalContractOfflineJS(payload); }
+  } else {
+    res = evalContractOfflineJS(payload);
+  }
+  const boxCls = res.verdict==="fail" ? "high" : (res.verdict==="warn" ? "medium" : "");
+  const rows = (res.findings||[]).map(f=>{
+    const badge = f.status==="fail" ? '<span class="rule-pill high">违约/超标</span>' : (f.status==="warn" ? '<span class="rule-pill medium">复核</span>' : '<span class="rule-pill info">合规</span>');
+    return `<div style="margin:5px 0;">${badge} <strong>[${esc(f.rule_id)}] ${esc(f.title)}：</strong>${esc(f.detail)}</div>`;
+  }).join("");
+  const qsHtml = (res.audit_questions||[]).length ? `<div style="margin-top:8px;"><strong>💬 自动生成谈判与核减话术：</strong><ul class="q-list">${res.audit_questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>` : "";
+  $("contractSimResult").innerHTML = `<div class="evidence-box ${boxCls}">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+      <strong style="font-size:14.5px;">${esc(res.verdict_label)}</strong>
+      ${res.suggested_deduction>0 ? `<span class="tag risk-high" style="font-size:13px;">建议核减金额：${FMT(res.suggested_deduction)}</span>` : ""}
+    </div>
+    ${rows}${qsHtml}
   </div>`;
 }
 

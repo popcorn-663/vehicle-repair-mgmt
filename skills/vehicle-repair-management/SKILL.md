@@ -18,7 +18,9 @@ description: "[角色: admin / 车管管理员] 车辆维修维保整体管理�
 | **单车维修档案生成** | `python -m vehicle_mgmt repair profile <车牌>` | 自动跑 6 项标准检查（预估/实付背离、同类比价、重复单、同车型三层排名、完整性五查、短期连修），输出 HTML |
 | **月度维保增量导入** | `python -m vehicle_mgmt repair import-excel <Excel> --analyze / --commit` | 两阶段映射确认 + 自动备份 + `approval_no` 幂等落库 + 未知列进 `extra_fields` |
 | **车辆台账同步更新** | `python -m vehicle_mgmt repair update-ledger --ledger <台账> [--apply]` | 干跑输出差异，确认后备份落库；永不覆盖 `usage_note` 与 `id`；三轨精确捞回孤儿记录 |
-| **8 维异常/套现风控扫描** | `python -m vehicle_mgmt repair risk-scan [--plate <车牌>]` | 全库或单车运行 R01~R08 确定性风控规则 + E01 抢修车豁免，输出红黄绿灯、证据链与白话追问话术 |
+| **定点企业与合同台账** | `python -m vehicle_mgmt contract list / add / benchmarks` | 采购完成即录入中标合同（工时单价/折扣/管理费率/两轮固定价/汽车网购基准），作为全生命周期核价起点 |
+| **合同与网购基准核价** | `python -m vehicle_mgmt contract check-quote ...` | 核验工时单价、标准工时定额、禁收外协费与配件固定价/京东自营基准价，自动算建议核减额 |
+| **10 维异常/套现风控扫描** | `python -m vehicle_mgmt repair risk-scan [--plate <车牌>]` | 全库或单车运行 R01~R10 确定性风控规则 + E01 抢修车豁免，输出红黄绿灯、证据链与白话追问话术 |
 | **数据库健康审计** | `python -m vehicle_mgmt repair audit-db [--fix-hygiene --apply]` | 体检外键/完整性/重复单/0元单；可选无损留痕规范化格式 |
 | **环境与技能自检** | `python -m vehicle_mgmt doctor` | 一键验证双库完整性、多模态探针图与技能包就绪状态 |
 

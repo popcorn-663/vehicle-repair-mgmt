@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlparse
 
 from vehicle_mgmt.common.url import normalize_oa_doc_url
 from vehicle_mgmt.config import get_settings
+from vehicle_mgmt.repair.contract import add_contract, get_contract_bundle, verify_quote_against_contract
 from vehicle_mgmt.repair.profile import build_profile
 from vehicle_mgmt.repair.risk_engine import evaluate_pending_candidate, scan_database_risks
 
@@ -45,11 +46,13 @@ def build_workbench_payload(db_path: Path, *, oa_url: str = "http://127.0.0.1:85
         conn.close()
 
     risk = scan_database_risks(db_path, min_level="low")
+    contracts_bundle = get_contract_bundle(db_path)
     data: dict[str, object] = {
         "vehicles": vehicles,
         "records": records,
         "alias": alias,
         "risk": risk,
+        "contracts_bundle": contracts_bundle,
         "oa_url": oa_url,
     }
     counts = {
@@ -156,25 +159,75 @@ def create_server(
 
         def do_POST(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
-            if parsed.path != "/api/check-risk":
-                self._send(404, {"error": "not found"})
-                return
+            length = int(self.headers.get("Content-Length", "0"))
             try:
-                length = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
-                res = evaluate_pending_candidate(
-                    db_path,
-                    plate=str(body.get("plate", "")),
-                    repair_type=str(body.get("repair_type", "故障维修")),
-                    cost=float(body.get("cost", 0) or 0),
-                    items_text=str(body.get("items", "")),
-                    vendor=str(body.get("vendor", "")),
-                    draft_time=str(body.get("draft_time", "")),
-                    approval_no=str(body.get("approval_no", "SIM-TEST")),
-                )
-                self._send(200, res)
             except Exception as exc:
-                self._send(400, {"error": str(exc)})
+                self._send(400, {"error": f"invalid json: {exc}"})
+                return
+
+            if parsed.path == "/api/check-risk":
+                try:
+                    res = evaluate_pending_candidate(
+                        db_path,
+                        plate=str(body.get("plate", "")),
+                        repair_type=str(body.get("repair_type", "故障维修")),
+                        cost=float(body.get("cost", 0) or 0),
+                        items_text=str(body.get("items", "")),
+                        vendor=str(body.get("vendor", "")),
+                        draft_time=str(body.get("draft_time", "")),
+                        approval_no=str(body.get("approval_no", "SIM-TEST")),
+                    )
+                    self._send(200, res)
+                except Exception as exc:
+                    self._send(400, {"error": str(exc)})
+                return
+
+            if parsed.path == "/api/check-contract-quote":
+                try:
+                    res = verify_quote_against_contract(
+                        db_path,
+                        vendor_name=str(body.get("vendor_name", "")),
+                        vehicle_type=str(body.get("vehicle_type", "汽车")),
+                        labor_item=str(body.get("labor_item", "")),
+                        labor_hours=float(body["labor_hours"]) if body.get("labor_hours") not in (None, "") else None,
+                        labor_unit_price=float(body["labor_unit_price"]) if body.get("labor_unit_price") not in (None, "") else None,
+                        part_name=str(body.get("part_name", "")),
+                        part_price=float(body["part_price"]) if body.get("part_price") not in (None, "") else None,
+                        part_qty=int(body.get("part_qty") or 1),
+                        mgmt_rate=float(body["mgmt_rate"]) if body.get("mgmt_rate") not in (None, "") else None,
+                        outsource_fee=float(body.get("outsource_fee") or 0.0),
+                        total_quote=float(body["total_quote"]) if body.get("total_quote") not in (None, "") else None,
+                    )
+                    self._send(200, res)
+                except Exception as exc:
+                    self._send(400, {"error": str(exc)})
+                return
+
+            if parsed.path == "/api/contracts":
+                try:
+                    res = add_contract(
+                        db_path,
+                        contract_no=str(body["contract_no"]),
+                        vendor_name=str(body["vendor_name"]),
+                        vehicle_types=str(body["vehicle_types"]),
+                        pricing_mode=str(body["pricing_mode"]),
+                        start_date=str(body["start_date"]),
+                        end_date=str(body["end_date"]),
+                        labor_unit_price=float(body["labor_unit_price"]),
+                        labor_discount_rate=float(body.get("labor_discount_rate", 1.0)),
+                        material_mgmt_rate=float(body.get("material_mgmt_rate", 0.06)),
+                        material_discount_rate=float(body.get("material_discount_rate", 0.95)),
+                        service_zone=str(body.get("service_zone", "全区")),
+                        notes=str(body.get("notes", "")),
+                        backup_dir=get_settings().backup_dir,
+                    )
+                    self._send(201, res)
+                except Exception as exc:
+                    self._send(400, {"error": str(exc)})
+                return
+
+            self._send(404, {"error": "not found"})
 
     return ThreadingHTTPServer((host, port), Handler)
 
