@@ -182,6 +182,7 @@ def generate_handwritten_card(
     entry_date: str,
     items: list[tuple[str, str, int, float]],
     total_lower: float,
+    sender: str = "周明",
 ) -> Path:
     """生成仿纸质手写「维修清单卡（无修理厂抬头、无公章）」PNG."""
     from PIL import Image, ImageDraw
@@ -219,7 +220,7 @@ def generate_handwritten_card(
     d.text((54, y + 10), f"合 计：人民币 {total_lower:.2f} 元", fill=(180, 35, 35), font=_load_font(23, hand=True))
     d.text((430, y + 14), "注：无抬头手写清单卡（按单价合计结算）", fill=(120, 105, 90), font=_load_font(14))
 
-    d.text((50, 345), "经办/送修人：周明", fill=(25, 45, 110), font=f_hand)
+    d.text((50, 345), f"经办/送修人：{sender}", fill=(25, 45, 110), font=f_hand)
     d.text((460, 345), "（无修理厂抬头及公章）", fill=(160, 90, 60), font=_load_font(15))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
