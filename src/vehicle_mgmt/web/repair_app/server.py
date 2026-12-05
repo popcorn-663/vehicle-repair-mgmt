@@ -1,11 +1,13 @@
-"""车辆维修维保本地只读查询服务（基于标准库 http.server，按 DB mtime 自动刷新缓存）.
+"""车辆维修维保本地管理与智能风控工作台服务（零依赖标准库 HTTP，按 DB mtime 自动热刷新）.
 
 启动：
   python -m vehicle_mgmt web repair [--port 8591] [--db path/to/vehicles.db]
 接口：
-  GET /           查询界面
-  GET /api/data   全量数据 JSON（vehicles / records / alias）
-  GET /api/health 健康检查
+  GET  /                      统一 HTML 工作台界面
+  GET  /api/data              全量台账、维修记录、别名与 8 维确定性风控扫描结果 JSON
+  GET  /api/health            健康检查
+  GET  /api/profile?plate=XX  即时生成并返回独立单车维修档案 HTML
+  POST /api/check-risk        在线试算单笔维修单的 8 维确定性风控评分与追问话术
 """
 
 from __future__ import annotations
@@ -13,42 +15,79 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from vehicle_mgmt.common.url import normalize_oa_doc_url
 from vehicle_mgmt.config import get_settings
+from vehicle_mgmt.repair.profile import build_profile
+from vehicle_mgmt.repair.risk_engine import evaluate_pending_candidate, scan_database_risks
 
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+def build_workbench_payload(db_path: Path, *, oa_url: str = "http://127.0.0.1:8592") -> tuple[dict[str, object], dict[str, int]]:
+    """构造工作台全量 JSON 数据（供 HTTP API 与离线单文件 HTML 导出共用）."""
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        vehicles = [dict(r) for r in conn.execute("SELECT * FROM vehicles ORDER BY plate")]
+        records = []
+        for r in conn.execute("SELECT * FROM repair_records ORDER BY draft_time"):
+            item = dict(r)
+            item["doc_url"] = normalize_oa_doc_url(item.get("doc_url"))
+            records.append(item)
+        alias = [dict(r) for r in conn.execute("SELECT * FROM plate_alias")]
+    finally:
+        conn.close()
+
+    risk = scan_database_risks(db_path, min_level="low")
+    data: dict[str, object] = {
+        "vehicles": vehicles,
+        "records": records,
+        "alias": alias,
+        "risk": risk,
+        "oa_url": oa_url,
+    }
+    counts = {
+        "vehicles": len(vehicles),
+        "records": len(records),
+        "alias": len(alias),
+        "high_risk_records": int(risk["summary"]["high_risk_records"]),  # type: ignore[index]
+        "medium_risk_records": int(risk["summary"]["medium_risk_records"]),  # type: ignore[index]
+    }
+    return data, counts
+
+
+def export_offline_workbench(db_path: Path, out_html: Path, *, oa_url: str = "http://127.0.0.1:8592") -> Path:
+    """导出零后端、双击即开（或 GitHub Pages 直接访问）的离线单文件 HTML 工作台."""
+    payload, _ = build_workbench_payload(db_path, oa_url=oa_url)
+    html_tpl = STATIC_INDEX.read_text(encoding="utf-8")
+    safe_json = json.dumps(payload, ensure_ascii=False).replace("</script>", "<\\/script>")
+    inject = f"<script>window.__EMBEDDED_DATA__ = {safe_json};</script>\n</head>"
+    if "</head>" not in html_tpl:
+        raise RuntimeError("index.html 模板缺少 </head>")
+    out_html.parent.mkdir(parents=True, exist_ok=True)
+    out_html.write_text(html_tpl.replace("</head>", inject, 1), encoding="utf-8")
+    return out_html
 
 
 class DataCache:
     """线程安全的按文件 mtime/size 自动失效缓存."""
 
-    def __init__(self, db_path: Path) -> None:
+    def __init__(self, db_path: Path, oa_url: str = "http://127.0.0.1:8592") -> None:
         self.db_path = db_path
+        self.oa_url = oa_url
         self._lock = threading.Lock()
         self._stamp: tuple[int, int] | None = None
         self._payload: bytes | None = None
         self._counts: dict[str, int] = {}
 
     def _load(self) -> tuple[bytes, dict[str, int]]:
-        conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
-        conn.row_factory = sqlite3.Row
-        try:
-            vehicles = [dict(r) for r in conn.execute("SELECT * FROM vehicles ORDER BY plate")]
-            records = []
-            for r in conn.execute("SELECT * FROM repair_records ORDER BY draft_time"):
-                item = dict(r)
-                item["doc_url"] = normalize_oa_doc_url(item.get("doc_url"))
-                records.append(item)
-            alias = [dict(r) for r in conn.execute("SELECT * FROM plate_alias")]
-        finally:
-            conn.close()
-        data = {"vehicles": vehicles, "records": records, "alias": alias}
-        counts = {"vehicles": len(vehicles), "records": len(records), "alias": len(alias)}
+        data, counts = build_workbench_payload(self.db_path, oa_url=self.oa_url)
         return json.dumps(data, ensure_ascii=False).encode("utf-8"), counts
 
     def get_bytes(self) -> bytes:
@@ -65,10 +104,15 @@ class DataCache:
         return {"ok": True, "db_name": self.db_path.name, **self._counts}
 
 
-def create_server(db_path: Path, host: str = "127.0.0.1", port: int = 8591) -> ThreadingHTTPServer:
+def create_server(
+    db_path: Path,
+    host: str = "127.0.0.1",
+    port: int = 8591,
+    oa_url: str = "http://127.0.0.1:8592",
+) -> ThreadingHTTPServer:
     if not db_path.is_file():
         raise FileNotFoundError(f"维修数据库不存在: {db_path}")
-    cache = DataCache(db_path)
+    cache = DataCache(db_path, oa_url=oa_url)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
@@ -87,30 +131,66 @@ def create_server(db_path: Path, host: str = "127.0.0.1", port: int = 8591) -> T
             self.wfile.write(raw)
 
         def do_GET(self) -> None:  # noqa: N802
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
+            qs = parse_qs(parsed.query)
             if path == "/api/data":
                 self._send(200, cache.get_bytes())
             elif path == "/api/health":
                 self._send(200, cache.get_health())
+            elif path == "/api/profile":
+                plate = (qs.get("plate") or [""])[0].strip()
+                if not plate:
+                    self._send(400, {"error": "missing plate parameter"})
+                    return
+                try:
+                    with tempfile.TemporaryDirectory() as td:
+                        out = build_profile(db_path, plate, Path(td) / "profile.html")
+                        self._send(200, out.read_bytes(), "text/html; charset=utf-8")
+                except (LookupError, ValueError) as exc:
+                    self._send(404, {"error": str(exc)})
             elif path in ("/", "/index.html"):
                 self._send(200, STATIC_INDEX.read_bytes(), "text/html; charset=utf-8")
             else:
                 self._send(404, {"error": "not found"})
+
+        def do_POST(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            if parsed.path != "/api/check-risk":
+                self._send(404, {"error": "not found"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+                res = evaluate_pending_candidate(
+                    db_path,
+                    plate=str(body.get("plate", "")),
+                    repair_type=str(body.get("repair_type", "故障维修")),
+                    cost=float(body.get("cost", 0) or 0),
+                    items_text=str(body.get("items", "")),
+                    vendor=str(body.get("vendor", "")),
+                    draft_time=str(body.get("draft_time", "")),
+                    approval_no=str(body.get("approval_no", "SIM-TEST")),
+                )
+                self._send(200, res)
+            except Exception as exc:
+                self._send(400, {"error": str(exc)})
 
     return ThreadingHTTPServer((host, port), Handler)
 
 
 def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
-    ap = argparse.ArgumentParser(description="车辆维修维保本地只读查询服务")
+    ap = argparse.ArgumentParser(description="车辆维修维保本地管理与智能风控工作台服务")
     ap.add_argument("--db", default=str(settings.repair_db), help="维修库 vehicles.db 路径")
     ap.add_argument("--host", default="127.0.0.1", help="监听地址")
     ap.add_argument("--port", type=int, default=settings.repair_port, help="监听端口")
+    ap.add_argument("--oa-url", default=settings.mock_oa_url, help="模拟 OA 链接")
     args = ap.parse_args(argv)
 
     db_path = Path(args.db)
-    server = create_server(db_path, host=args.host, port=args.port)
-    print(f"车辆维修维保数据查询服务已启动: http://{args.host}:{args.port}")
+    server = create_server(db_path, host=args.host, port=args.port, oa_url=args.oa_url)
+    print(f"车辆维修维保管理与风控工作台已启动: http://{args.host}:{args.port}")
     print(f"数据库: {db_path}")
     try:
         server.serve_forever()

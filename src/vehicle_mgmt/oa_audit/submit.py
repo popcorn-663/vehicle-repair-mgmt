@@ -18,6 +18,7 @@ from pathlib import Path
 from vehicle_mgmt.common.db import connect
 from vehicle_mgmt.common.plate import build_plate_index, match_vehicle
 from vehicle_mgmt.config import get_settings
+from vehicle_mgmt.repair.risk_engine import evaluate_pending_candidate
 from vehicle_mgmt.repair.schema import ensure_repair_schema
 
 
@@ -78,6 +79,25 @@ def preview_submission(
     if not vendor:
         warnings.append("未识别到修理厂名称（若为手写清单卡可继续提交，但建议补充说明）")
 
+    risk_eval = None
+    if db_path.is_file() and in_ledger:
+        items_text = "; ".join(
+            f"维修项目：{it['proj']} 预估金额（元）：{it['amt']} 备注：{it['note']}"
+            for it in normalized_items
+        )
+        risk_eval = evaluate_pending_candidate(
+            db_path,
+            plate=matched_plate,
+            repair_type=repair_type,
+            cost=float(cost),
+            items_text=items_text,
+            vendor=vendor,
+            approval_no="USER-DRAFT",
+        )
+        for hit in risk_eval.get("hits", []):  # type: ignore[union-attr]
+            if hit.get("severity") in ("high", "medium"):
+                warnings.append(f"[{hit['rule_id']} {hit['name']}] {hit['evidence']}")
+
     return {
         "ready_for_user_confirm": in_ledger and cost_match,
         "draft": {
@@ -95,6 +115,7 @@ def preview_submission(
             "items_sum": items_sum,
             "cost_match": cost_match,
             "vehicle": vehicle_info,
+            "risk_assessment": risk_eval,
         },
         "warnings": warnings,
     }

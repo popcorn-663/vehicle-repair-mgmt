@@ -495,15 +495,23 @@ def seed_all(
             ),
         )
 
-    # 3.1 预埋明星案例（用于单车档案演示 + 重复单/背离/连修演示）
-    # 粤X8820A：含 4.29 倍预估背离 + 8 天短期连修 + 保养 + 年审
+    # 3.1 预埋明星案例（用于单车档案演示 + 8维风控：跨车型错配/科目夹带/超频换件/临界拆单/黑箱套现/预实背离/重复单/抢修豁免）
+    # 粤X8820A：含 4.29 倍预估背离 + 8 天短期连修 + 40 天同部件超频换电瓶 + 保养科目夹带大修
     add_record(approval_no="CLWXWB2024000101", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="日常保养", items_list=[("常规机油三滤保养", 780, "")], cost=780.0, vendor=vendors_car[0], draft_dt="2024-09-10 09:20:00", batch=1)
     add_record(approval_no="CLWXWB2025000201", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="年审", items_list=[("年度检测及灯光调试", 620, "")], cost=620.0, vendor=vendors_car[0], draft_dt="2025-05-12 10:15:00", batch=1)
     add_record(approval_no="CLWXWB2025000315", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("空调压缩机检修及冷媒加注", 1450, "")], cost=1450.0, vendor=vendors_car[2], draft_dt="2025-08-18 14:30:00", batch=1)
-    add_record(approval_no="CLWXWB2026000112", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("更换前挡风玻璃", 205.8, "")], cost=882.0, vendor=vendors_car[2], draft_dt="2026-03-14 11:05:00", batch=2)  # 4.29x 背离！
+    add_record(approval_no="CLWXWB2026000112", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("更换前挡风玻璃", 205.8, "")], cost=882.0, vendor=vendors_car[2], draft_dt="2026-03-14 11:05:00", batch=2)  # R06: 4.29x 预实背离
     add_record(approval_no="CLWXWB2026000418", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("发电机皮带及张紧轮更换", 960, "")], cost=960.0, vendor=vendors_car[0], draft_dt="2026-07-10 09:40:00", batch=3)
-    add_record(approval_no="CLWXWB2026000426", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("发电机整流桥故障复修", 1180, "")], cost=1180.0, vendor=vendors_car[0], draft_dt="2026-07-18 16:12:00", batch=3)  # 8天短期连修！
-    add_record(approval_no="CLWXWB2026000720", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="日常保养", items_list=[("常规保养", 1320, "")], cost=1320.0, vendor=vendors_car[0], draft_dt="2026-10-22 10:00:00", batch=3)
+    add_record(approval_no="CLWXWB2026000426", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("发电机整流桥故障复修", 1180, "")], cost=1180.0, vendor=vendors_car[0], draft_dt="2026-07-18 16:12:00", batch=3)  # R07: 8天短期连修
+    add_record(approval_no="CLWXWB2026000604", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="故障维修", items_list=[("电瓶亏电更换原厂蓄电池", 680, "")], cost=680.0, vendor=vendors_car[2], draft_dt="2026-09-12 10:20:00", batch=3)
+    add_record(approval_no="CLWXWB2026000720", plate_key="粤X8820A", plate_raw="粤X8820A", match_method="exact", repair_type="日常保养", items_list=[("常规保养及缸盖渗油大修", 1700, ""), ("更换蓄电池", 680, "")], cost=2380.0, vendor=vendors_car[2], draft_dt="2026-10-22 10:00:00", batch=3)  # R02 科目夹带 + R03 电瓶40天超频重复换件！
+
+    # 粤X1017B：典型套现嫌疑案例（R04 临界拆单规避¥2,000审批线 + R05 笼统黑箱项目“配件一批/底盘杂项维修一批”）
+    add_record(approval_no="CLWXWB2026000601", plate_key="粤X1017B", plate_raw="粤X1017B", match_method="exact", repair_type="故障维修", items_list=[("底盘杂项维修一批", 1880, "")], cost=1880.0, vendor=vendors_car[2], draft_dt="2026-11-18 11:10:00", batch=3)
+    add_record(approval_no="CLWXWB2026000602", plate_key="粤X1017B", plate_raw="粤X1017B", match_method="exact", repair_type="故障维修", items_list=[("配件一批", 1920, "")], cost=1920.0, vendor=vendors_car[2], draft_dt="2026-11-22 15:40:00", batch=3)
+
+    # EV3912：典型串车套票/虚构套现案例（R01 电动车跨车型报汽车发动机机油与四轮定位！）
+    add_record(approval_no="CLWXWB2026000603", plate_key="EV3912", plate_raw="EV3912", match_method="exact", repair_type="日常保养", items_list=[("更换全合成机油及四轮定位", 1280, "")], cost=1280.0, vendor=vendors_car[2], draft_dt="2026-11-20 14:05:00", batch=3)
 
     # 抢修车 粤X0098Q（高维修费但 usage_note 标注正常工况）
     add_record(approval_no="CLWXWB2025000401", plate_key="粤X0098Q", plate_raw="粤X0098Q", match_method="exact", repair_type="故障维修", items_list=[("重载离合器压盘总成更换", 3850, ""), ("传动轴万向节更换", 1620, "")], cost=5470.0, vendor=vendors_car[1], draft_dt="2025-04-20 15:00:00", batch=1, is_major="是")
@@ -722,8 +730,10 @@ def seed_all(
     wb2.save(reconcile_xlsx)
 
     from vehicle_mgmt.repair.profile import build_profile
+    from vehicle_mgmt.web.repair_app.server import export_offline_workbench
 
     build_profile(repair_db, "粤X8820A", sample_profile_html)
+    offline_wb = export_offline_workbench(repair_db, root / "workbench_demo.html", oa_url=mock_oa_base)
 
     return {
         "repair_db": str(repair_db),
@@ -734,6 +744,7 @@ def seed_all(
         "vision_probe": str(probe_path),
         "user_demo_quote": str(user_demo_quote),
         "attachments_dir": str(att_dir),
+        "offline_workbench": str(offline_wb),
     }
 
 

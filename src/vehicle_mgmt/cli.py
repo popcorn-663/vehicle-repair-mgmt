@@ -21,7 +21,8 @@ user 角色（一线送修人）:
 admin 角色（车管审核与资产分析）:
   audit scan           扫描待审核车辆维修待办（默认对接本地模拟 OA）
   audit fetch          拉取单条待办详情与报价单附件至暂存目录
-  audit check-plate    三轨制车牌台账核对与历史维修异常分析
+  audit check-plate    三轨制车牌台账核对与历史维修 8 维风控异常分析
+  audit check-risk     对待审单据实时运行 8 维异常/套现规则引擎并生成白话追问话术
   audit approve        执行审核通过（呈领导审批）
   audit reject         执行审核驳回（退回起草人）
   audit import-record  审核通过后幂等入库维修事实库
@@ -31,6 +32,7 @@ admin 角色（车管审核与资产分析）:
   repair import-excel  增量分析/落库月度维保审批 Excel (--analyze / --commit)
   repair update-ledger 台账同步更新（默认干跑，--apply 备份后落库）
   repair profile       生成单车维修档案 HTML 交付页
+  repair risk-scan     全库或单车运行 8 维确定性异常与套现风控扫描
   repair audit-db      审计维修库数据质量（可选 --fix-hygiene --apply）
 
 本地 HTML 管理工作台与模拟 OA:
@@ -83,12 +85,15 @@ def main(argv: list[str] | None = None) -> int:
         if action == "profile":
             from vehicle_mgmt.repair.profile import main as fn
             return fn(rest)
+        if action == "risk-scan":
+            from vehicle_mgmt.repair.risk_engine import main as fn
+            return fn(rest)
         if action == "audit-db":
             from vehicle_mgmt.repair.audit_db import main as fn
             return fn(rest)
 
     if domain == "audit":
-        if action in ("scan", "fetch", "check-plate", "approve", "reject", "import-record"):
+        if action in ("scan", "fetch", "check-plate", "check-risk", "approve", "reject", "import-record"):
             from vehicle_mgmt.oa_audit.client import main as fn
             return fn([action, *rest])
         if action == "enrich":

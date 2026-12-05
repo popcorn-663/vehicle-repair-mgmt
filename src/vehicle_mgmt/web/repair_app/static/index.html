@@ -4,99 +4,227 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>车辆维修维保数据查询</title>
+<title>车智管 · 车辆维修维保数据查询与智能风控工作台</title>
 <style>
   :root{
-    --bg:#f5f7fa; --card:#ffffff; --border:#e3e8ef; --line:#eef1f6;
-    --text:#1f2937; --sub:#6b7280; --muted:#9aa3af;
-    --primary:#2f6fd6; --primary-d:#1f4fa0; --primary-bg:#eaf1fc;
-    --orange:#e8734a; --red:#d64545; --green:#2f9e6e;
-    --blue:#3b82c4; --purple:#8b5cf6; --teal:#0d9488; --amber:#d97706;
+    --bg:#f3f6fb; --card:#ffffff; --border:#e2e8f0; --line:#eef2f7;
+    --text:#0f172a; --sub:#475569; --muted:#94a3b8;
+    --primary:#1d4ed8; --primary-d:#1e3a8a; --primary-bg:#eff6ff;
+    --orange:#ea580c; --red:#dc2626; --red-bg:#fef2f2;
+    --green:#15803d; --green-bg:#f0fdf4;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --purple:#7c3aed; --teal:#0d9488;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  body{background:var(--bg); color:var(--text); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; font-size:14px;}
-  header{background:linear-gradient(135deg,#1f4fa0,#2f6fd6); color:#fff; padding:16px 28px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;}
-  header h1{font-size:18px; font-weight:600; letter-spacing:.5px;}
-  header .sub{font-size:12px; opacity:.85; margin-top:3px;}
-  .header-right{font-size:12px; opacity:.9; text-align:right; line-height:1.6;}
-  nav{background:var(--card); border-bottom:1px solid var(--border); display:flex; padding:0 20px; overflow-x:auto;}
-  nav button{border:none; background:none; padding:12px 18px; font-size:14px; color:var(--sub); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;}
-  nav button.active{color:var(--primary); border-bottom-color:var(--primary); font-weight:600;}
-  nav button:hover{color:var(--primary-d);}
-  main{max-width:1240px; margin:0 auto; padding:20px;}
+  body{background:var(--bg); color:var(--text); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; font-size:14px; line-height:1.55;}
+
+  /* 顶部英雄栏与全局单车查询入口 */
+  .hero{background:linear-gradient(135deg,#0f296b 0%,#1d4ed8 55%,#2563eb 100%); color:#fff; padding:18px 28px 16px; box-shadow:0 4px 16px rgba(15,41,107,.16);}
+  .hero-top{max-width:1320px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;}
+  .brand h1{font-size:20px; font-weight:700; letter-spacing:.4px; display:flex; align-items:center; gap:10px;}
+  .brand .pill-mode{font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);}
+  .brand .sub{font-size:12.5px; opacity:.88; margin-top:3px;}
+  .hero-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .hero-meta{font-size:12px; opacity:.9; text-align:right; line-height:1.5; margin-right:6px;}
+  .btn-hero{display:inline-flex; align-items:center; gap:5px; padding:7px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.14); color:#fff; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; transition:.15s;}
+  .btn-hero:hover{background:rgba(255,255,255,.26);}
+
+  /* 醒目单车快速查询条 */
+  .quick-bar{max-width:1320px; margin:14px auto 0; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.24); border-radius:12px; padding:11px 16px; backdrop-filter:blur(4px);}
+  .quick-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .quick-label{font-size:13.5px; font-weight:700; white-space:nowrap; display:flex; align-items:center; gap:6px;}
+  .quick-input{flex:1; min-width:240px; max-width:440px; padding:9px 13px; border:none; border-radius:8px; font-size:14px; color:var(--text); background:#fff; outline:none; box-shadow:0 2px 6px rgba(15,23,42,.12);}
+  .quick-input:focus{box-shadow:0 0 0 3px rgba(147,197,253,.55);}
+  .btn-go{padding:9px 18px; border:none; border-radius:8px; background:#f59e0b; color:#0f172a; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap; transition:.15s;}
+  .btn-go:hover{background:#fbbf24;}
+  .quick-chips{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:9px; font-size:12px;}
+  .quick-chips .lbl{opacity:.85;}
+  .chip{border:1px solid rgba(255,255,255,.32); background:rgba(255,255,255,.14); color:#fff; padding:3px 10px; border-radius:999px; font-size:12px; cursor:pointer; transition:.15s;}
+  .chip:hover{background:rgba(255,255,255,.28);}
+  .chip-danger{border-color:#fca5a5; background:rgba(220,38,38,.36);}
+  .chip-shield{border-color:#86efac; background:rgba(21,128,61,.36);}
+
+  /* 主导航 */
+  nav{background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; box-shadow:0 1px 4px rgba(15,23,42,.04);}
+  .nav-inner{max-width:1320px; margin:0 auto; display:flex; padding:0 20px; overflow-x:auto; gap:4px;}
+  nav button{border:none; background:none; padding:13px 18px; font-size:14px; color:var(--sub); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; font-weight:500; display:inline-flex; align-items:center; gap:6px;}
+  nav button.active{color:var(--primary); border-bottom-color:var(--primary); font-weight:700;}
+  nav button:hover{color:var(--primary-d); background:#f8fafc;}
+  .nav-badge{font-size:11px; padding:1px 7px; border-radius:999px; font-weight:700;}
+  .nav-badge-red{background:var(--red-bg); color:var(--red); border:1px solid #fecaca;}
+
+  main{max-width:1320px; margin:0 auto; padding:20px;}
   .tab{display:none;}
   .tab.active{display:block;}
-  .kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px;}
-  .kpi{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px;}
-  .kpi .label{font-size:12px; color:var(--sub); margin-bottom:6px;}
-  .kpi .value{font-size:24px; font-weight:700; color:var(--primary-d);}
-  .kpi .note{font-size:11px; color:var(--muted); margin-top:4px;}
-  .panel{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin-bottom:18px;}
-  .panel h2{font-size:15px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
-  .panel h2::before{content:""; width:4px; height:14px; background:var(--primary); border-radius:2px;}
+
+  /* 卡片与网格 */
+  .kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:13px; margin-bottom:18px;}
+  .kpi{background:var(--card); border:1px solid var(--border); border-radius:11px; padding:14px 16px; transition:.15s;}
+  .kpi.clickable{cursor:pointer;}
+  .kpi.clickable:hover{border-color:var(--primary); transform:translateY(-1px); box-shadow:0 4px 12px rgba(29,78,216,.08);}
+  .kpi.kpi-red{background:linear-gradient(180deg,#fff5f5,#fff); border-color:#fecaca;}
+  .kpi.kpi-red .value{color:var(--red);}
+  .kpi.kpi-amber{background:linear-gradient(180deg,#fffbeb,#fff); border-color:#fde68a;}
+  .kpi.kpi-amber .value{color:var(--amber);}
+  .kpi .label{font-size:12px; color:var(--sub); margin-bottom:5px; font-weight:600;}
+  .kpi .value{font-size:23px; font-weight:800; color:var(--primary-d);}
+  .kpi .note{font-size:11.5px; color:var(--muted); margin-top:4px;}
+
+  .panel{background:var(--card); border:1px solid var(--border); border-radius:11px; padding:16px 18px; margin-bottom:18px; box-shadow:0 1px 2px rgba(15,23,42,.03);}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+  .panel h2{font-size:15.5px; font-weight:700; display:flex; align-items:center; gap:8px;}
+  .panel h2::before{content:""; width:4px; height:15px; background:var(--primary); border-radius:2px;}
   .two-col{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
-  @media (max-width:900px){ .two-col{grid-template-columns:1fr;} }
+  @media (max-width:960px){ .two-col{grid-template-columns:1fr;} }
+
   table{width:100%; border-collapse:collapse; font-size:13px;}
-  th,td{padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top;}
-  th{background:#f4f7fb; color:var(--sub); font-weight:600; white-space:nowrap; position:sticky; top:0;}
+  th,td{padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top;}
+  th{background:#f8fafc; color:var(--sub); font-weight:700; white-space:nowrap; position:sticky; top:0; z-index:2;}
   tbody tr:hover{background:#f8fafd;}
   td.num,th.num{text-align:right; font-variant-numeric:tabular-nums;}
-  .tag{display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; white-space:nowrap;}
-  .tag-fault{background:#fdecec; color:var(--red);}
-  .tag-audit{background:#fdf3e7; color:var(--amber);}
-  .tag-maint{background:#e9f7f1; color:var(--green);}
-  .tag-other{background:#f0f1f4; color:var(--sub);}
-  .badge{display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; background:var(--primary-bg); color:var(--primary);}
+
+  /* 标签与风控红绿灯 */
+  .tag{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap;}
+  .tag-fault{background:#fef2f2; color:var(--red);}
+  .tag-audit{background:#fffbeb; color:var(--amber);}
+  .tag-maint{background:#f0fdf4; color:var(--green);}
+  .tag-other{background:#f1f5f9; color:var(--sub);}
+  .risk-high{background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;}
+  .risk-medium{background:#fffbeb; color:#b45309; border:1px solid #fde68a;}
+  .risk-low{background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0;}
+  .risk-info{background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;}
+  .rule-pill{display:inline-block; font-family:Consolas,monospace; font-size:11px; font-weight:700; padding:1px 6px; border-radius:5px; margin:1px 3px 1px 0; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;}
+  .rule-pill.high{background:#fee2e2; color:#991b1b; border-color:#fca5a5;}
+  .rule-pill.medium{background:#fef3c7; color:#92400e; border-color:#fcd34d;}
+  .rule-pill.info{background:#dcfce7; color:#166534; border-color:#86efac;}
+
+  .plate-btn{background:var(--primary-bg); color:var(--primary); border:1px solid #bfdbfe; border-radius:6px; padding:2px 8px; font-family:Consolas,monospace; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .plate-btn:hover{background:var(--primary); color:#fff;}
+  .btn{padding:6px 13px; border:1px solid var(--border); background:#fff; border-radius:7px; cursor:pointer; font-size:13px; color:var(--text); font-weight:600;}
+  .btn:hover{border-color:var(--primary); color:var(--primary);}
+  .btn-pri{background:var(--primary); border-color:var(--primary); color:#fff;}
+  .btn-pri:hover{background:var(--primary-d); color:#fff;}
+  .btn-sm{padding:4px 9px; font-size:12px;}
+
   .filters{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:center;}
-  .filters input,.filters select{padding:6px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; background:#fff; color:var(--text); outline:none;}
+  .filters input,.filters select{padding:7px 10px; border:1px solid var(--border); border-radius:7px; font-size:13px; background:#fff; color:var(--text); outline:none;}
   .filters input:focus,.filters select:focus{border-color:var(--primary);}
-  .filters input{width:200px;}
-  .filters label{font-size:12px; color:var(--sub);}
   .filters .spacer{flex:1;}
-  .summary-line{font-size:12px; color:var(--sub); margin-bottom:10px;}
+  .summary-line{font-size:12.5px; color:var(--sub); margin-bottom:10px;}
   .pager{display:flex; align-items:center; gap:10px; justify-content:flex-end; margin-top:12px; font-size:13px;}
-  .pager button{padding:4px 12px; border:1px solid var(--border); background:#fff; border-radius:6px; cursor:pointer; color:var(--text);}
+  .pager button{padding:5px 12px; border:1px solid var(--border); background:#fff; border-radius:6px; cursor:pointer; color:var(--text);}
   .pager button:disabled{opacity:.4; cursor:default;}
-  .pager button:not(:disabled):hover{border-color:var(--primary); color:var(--primary);}
-  .veh-card{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; background:#f8fafd; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px;}
-  .veh-card .item .l{font-size:11px; color:var(--sub);}
-  .veh-card .item .v{font-size:15px; font-weight:600; margin-top:3px;}
-  .veh-stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:14px;}
-  .veh-stats .s{background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px;}
-  .veh-stats .s .l{font-size:11px; color:var(--sub);}
-  .veh-stats .s .v{font-size:19px; font-weight:700; color:var(--primary-d); margin-top:2px;}
+
+  /* 证据链与追问卡片 */
+  .evidence-box{background:#f8fafc; border-left:3px solid var(--primary); border-radius:0 8px 8px 0; padding:10px 13px; margin-top:6px; font-size:12.5px;}
+  .evidence-box.high{border-left-color:var(--red); background:#fff8f8;}
+  .evidence-box.medium{border-left-color:var(--amber); background:#fffdf5;}
+  .q-list{margin-top:6px; padding-left:18px; color:#1e293b;}
+  .q-list li{margin:3px 0;}
+
+  /* 单车诊断卡片 */
+  .veh-banner{border-radius:10px; padding:14px 16px; margin-bottom:14px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;}
+  .veh-banner.high{background:#fef2f2; border-color:#fecaca;}
+  .veh-banner.medium{background:#fffbeb; border-color:#fde68a;}
+  .veh-banner.low{background:#f0fdf4; border-color:#bbf7d0;}
+  .veh-card{display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:11px; background:#f8fafd; border:1px solid var(--line); border-radius:9px; padding:13px; margin-bottom:14px;}
+  .veh-card .item .l{font-size:11.5px; color:var(--sub);}
+  .veh-card .item .v{font-size:14.5px; font-weight:700; margin-top:2px;}
+  .diag-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:11px; margin-bottom:16px;}
+  .diag-card{border:1px solid var(--border); border-radius:9px; padding:11px 13px; background:#fff;}
+  .diag-card .t{font-size:12px; color:var(--sub); font-weight:600;}
+  .diag-card .v{font-size:18px; font-weight:800; color:var(--primary-d); margin:3px 0;}
+  .diag-card .d{font-size:11.5px; color:var(--sub);}
+  .diag-card.warn{border-color:#fca5a5; background:#fffafa;}
+  .diag-card.warn .v{color:var(--red);}
+
+  /* 在线风控试算器 */
+  .sim-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:10px;}
+  .sim-field label{display:block; font-size:12px; color:var(--sub); font-weight:600; margin-bottom:4px;}
+  .sim-field input,.sim-field select{width:100%; padding:7px 10px; border:1px solid var(--border); border-radius:7px; font-size:13px;}
+
   svg text{font-family:inherit;}
   .legend{display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--sub); margin-top:8px;}
   .legend span{display:inline-flex; align-items:center; gap:5px;}
   .legend i{width:10px; height:10px; border-radius:2px; display:inline-block;}
-  .chart-title{font-size:12px; color:var(--sub); margin-bottom:6px;}
-  .empty{color:var(--muted); text-align:center; padding:30px 0; font-size:13px;}
-  .link{color:var(--primary); text-decoration:none;}
+  .chart-title{font-size:12px; color:var(--sub); margin-top:6px;}
+  .empty{color:var(--muted); text-align:center; padding:28px 0; font-size:13px;}
+  .link{color:var(--primary); text-decoration:none; font-weight:600;}
   .link:hover{text-decoration:underline;}
   .mono{font-family:Consolas,monospace;}
   .items-cell{max-width:320px; color:var(--sub); font-size:12px;}
-  a[href^="http"]::after{content:"↗"; font-size:10px; margin-left:2px; opacity:.6;}
-  footer{text-align:center; color:var(--muted); font-size:11px; padding:14px 0 22px;}
+  footer{text-align:center; color:var(--muted); font-size:11.5px; padding:16px 0 26px;}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>车辆维修维保数据查询</h1>
-    <div class="sub">本地只读查询（vehicles.db）</div>
+
+<div class="hero">
+  <div class="hero-top">
+    <div class="brand">
+      <h1>
+        车智管 · 车辆维修维保管理与智能风控工作台
+        <span class="pill-mode" id="modeBadge">加载中…</span>
+      </h1>
+      <div class="sub">确定性 8 维异常/套现风控引擎 + 三轨制车队台账 + 单车全生命周期深度诊断（解决“非专业人员管专业维修”决策失能）</div>
+    </div>
+    <div class="hero-actions">
+      <div class="hero-meta" id="headerInfo">正在读取数据库…</div>
+      <a class="btn-hero" id="btnOaLink" href="http://127.0.0.1:8592" target="_blank" rel="noopener noreferrer">🗂️ 模拟 OA 审批系统 ↗</a>
+    </div>
   </div>
-  <div class="header-right" id="headerInfo">加载中…</div>
-</header>
-<nav id="tabs">
-  <button data-tab="overview" class="active">概览</button>
-  <button data-tab="records">维修记录</button>
-  <button data-tab="vehicle">单车档案</button>
-  <button data-tab="stats">统计分析</button>
+
+  <!-- 醒目全局单车快速查询入口 -->
+  <div class="quick-bar">
+    <div class="quick-row">
+      <div class="quick-label">🚗 单车档案快速查询：</div>
+      <input class="quick-input" id="globalPlateInput" list="plateDatalist" placeholder="输入车牌号 / 负责人 / 车型（如 粤X8820A、粤X1017B、EV3912）…">
+      <datalist id="plateDatalist"></datalist>
+      <button class="btn-go" id="btnGlobalLookup">立即查单车档案 →</button>
+      <button class="btn-hero" id="btnJumpRisk">🚨 查看 8 维异常/套现风控标准</button>
+    </div>
+    <div class="quick-chips">
+      <span class="lbl">🔥 演示快捷入口：</span>
+      <button class="chip chip-danger" data-jump-plate="粤X8820A">🔴 粤X8820A（4.29×背离+超频换电瓶+科目夹带）</button>
+      <button class="chip chip-danger" data-jump-plate="粤X1017B">🔴 粤X1017B（临界拆单套现+黑箱项目）</button>
+      <button class="chip chip-danger" data-jump-plate="EV3912">🔴 EV3912（电动车报机油/跨车型错配）</button>
+      <button class="chip chip-shield" data-jump-plate="粤X0098Q">🛡️ 粤X0098Q（抢修重载车 E01豁免）</button>
+      <button class="chip" data-jump-plate="粤XM3021">🏍️ 粤XM3021（巡检摩托）</button>
+      <button class="chip" data-jump-plate="EV3968">⚡ EV3968（巡检电动车）</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <div class="nav-inner" id="tabs">
+    <button data-tab="overview" class="active">📊 数据总览与预警</button>
+    <button data-tab="risk">🚨 异常与套现风控中心 <span class="nav-badge nav-badge-red" id="navRiskBadge">0</span></button>
+    <button data-tab="vehicle">🚗 单车档案与深度诊断</button>
+    <button data-tab="records">📋 维修记录检索</button>
+    <button data-tab="stats">📈 统计分析与修理厂比价</button>
+  </div>
 </nav>
 
 <main>
+  <!-- TAB 1: 概览 -->
   <section class="tab active" id="tab-overview">
     <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🚨 高风险可疑维修 / 套现预警速览（点击车牌直达单车深度诊断）</h2>
+        <button class="btn btn-pri btn-sm" onclick="switchTab('risk')">进入风控中心查看 8 维判定标准 →</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>风险等级</th><th>审批单号</th><th>车牌（点击直查）</th><th>车型</th><th>申报科目</th>
+            <th class="num">金额(¥)</th><th>触发风控规则</th><th>量化异常证据</th><th>操作</th>
+          </tr></thead>
+          <tbody id="overviewRiskBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="two-col">
       <div class="panel">
         <h2>年度维修费用趋势</h2>
@@ -121,24 +249,150 @@
     </div>
   </section>
 
+  <!-- TAB 2: 异常与套现风控中心 -->
+  <section class="tab" id="tab-risk">
+    <div class="kpi-grid" id="riskKpiGrid"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📐 解决“非专业人员管专业维修”：8 维确定性异常/套现判定标准矩阵 + 1 项工况豁免</h2>
+        <span class="tag risk-info">确定性 Python 规则引擎 + 结构化维保知识库（非大模型拍脑袋）</span>
+      </div>
+      <div class="summary-line">
+        <strong>三级处置红绿灯：</strong>
+        <span class="tag risk-high">🔴 高风险（≥60分 / 跨车型错配 / 7日重复单）→ 强制拦截核查</span>
+        <span class="tag risk-medium">🟡 中风险（25~59分）→ 携带白话追问清单重点复核</span>
+        <span class="tag risk-low">🟢 低风险（&lt;25分）→ 常规放行</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>规则编号</th><th>规则名称</th><th>风险分类</th><th class="num">风险分值</th><th>量化判定标准（确定性阈值/知识库）</th><th class="num">本库命中</th>
+          </tr></thead>
+          <tbody id="ruleMatrixBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 在线风控试算器 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>⚡ 在线实时风控试算（现场演练：输入任意报修单，毫秒级跑完 8 维规则并生成白话追问话术）</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="fillSimCase('mismatch')">用例1：电动车报发动机机油（套现）</button>
+          <button class="btn btn-sm" onclick="fillSimCase('split')">用例2：临界拆单+配件一批（套现）</button>
+          <button class="btn btn-sm" onclick="fillSimCase('maint')">用例3：保养夹带大修+超频换电瓶</button>
+          <button class="btn btn-sm" onclick="fillSimCase('normal')">用例4：正常合规保养</button>
+        </div>
+      </div>
+      <div class="sim-grid">
+        <div class="sim-field">
+          <label>选择车辆</label>
+          <input id="simPlate" list="plateDatalist" value="EV3968">
+        </div>
+        <div class="sim-field">
+          <label>申报维修科目</label>
+          <select id="simType">
+            <option value="故障维修">故障维修</option>
+            <option value="日常保养" selected>日常保养</option>
+            <option value="年审">年审</option>
+          </select>
+        </div>
+        <div class="sim-field">
+          <label>申报金额（元）</label>
+          <input id="simCost" type="number" step="0.01" value="1280">
+        </div>
+        <div class="sim-field">
+          <label>承修修理厂</label>
+          <input id="simVendor" value="星城瑞丰汽修中心">
+        </div>
+      </div>
+      <div class="filters" style="margin-bottom:8px;">
+        <input id="simItems" style="flex:1;min-width:280px;" value="更换全合成机油及四轮定位" placeholder="输入维修项目明细（多项用分号分隔）…">
+        <button class="btn btn-pri" id="btnRunSim">运行 8 维风控评估</button>
+      </div>
+      <div id="simResult"></div>
+    </div>
+
+    <!-- 全库异常/可疑单据明细 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🔍 全库异常与可疑单据审计清单（含证据链与非专业审批人追问话术）</h2>
+        <div class="filters" style="margin:0;">
+          <select id="riskFilterLevel">
+            <option value="medium" selected>高 + 中风险单据</option>
+            <option value="high">仅高风险（建议拦截）</option>
+            <option value="all">全部单据（含低风险）</option>
+          </select>
+          <select id="riskFilterRule">
+            <option value="">全部风控规则</option>
+          </select>
+          <input id="riskFilterKw" placeholder="搜索车牌 / 单号 / 项目…" style="width:190px;">
+        </div>
+      </div>
+      <div class="summary-line" id="riskListSummary"></div>
+      <div style="max-height:600px;overflow:auto;">
+        <table>
+          <thead><tr>
+            <th>风控定级</th><th>单号 / 时间</th><th>车牌 / 车型</th><th>科目 / 修理厂</th>
+            <th class="num">费用(¥)</th><th>触发规则、量化证据链与白话追问话术</th>
+          </tr></thead>
+          <tbody id="riskListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 单车档案与深度诊断 -->
+  <section class="tab" id="tab-vehicle">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🚗 单车全生命周期维修档案与 6+8 维深度诊断</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-pri btn-sm" id="btnExportProfile">📄 导出/打印独立单车档案 HTML</button>
+        </div>
+      </div>
+      <div class="filters">
+        <label><strong>选择车辆：</strong></label>
+        <select id="vehSelect" style="min-width:340px;"></select>
+        <input type="text" id="vehSearch" placeholder="按车牌 / 负责人 / 部门快速过滤…" style="width:220px;">
+        <select id="vehTypeFilter">
+          <option value="">全部车型</option>
+          <option value="汽车">汽车</option>
+          <option value="摩托车">摩托车</option>
+          <option value="电动车">电动车</option>
+        </select>
+        <label><input type="checkbox" id="vehShowScrapped"> 包含已报废车辆</label>
+      </div>
+      <div id="vehDetail"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 维修记录检索 -->
   <section class="tab" id="tab-records">
     <div class="panel">
       <div class="filters">
-        <input type="text" id="fKeyword" placeholder="搜索车牌 / 编号 / 送修人…">
+        <input type="text" id="fKeyword" placeholder="搜索车牌 / 编号 / 送修人 / 项目…" style="width:220px;">
+        <select id="fRisk">
+          <option value="">全部风控等级</option>
+          <option value="high">🔴 高风险</option>
+          <option value="medium">🟡 中风险</option>
+          <option value="low">🟢 低风险</option>
+        </select>
         <select id="fYear"><option value="">全部年份</option></select>
         <select id="fType"><option value="">全部类型</option></select>
         <select id="fDept"><option value="">全部部门</option></select>
         <select id="fVtype"><option value="">全部车型</option></select>
         <select id="fCompany"><option value="">费用承担：全部</option><option value="是">公司承担</option><option value="否">非公司承担</option></select>
         <div class="spacer"></div>
-        <button id="btnReset" style="padding:6px 12px;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer;">重置筛选</button>
+        <button id="btnReset" class="btn btn-sm">重置筛选</button>
       </div>
       <div class="summary-line" id="recSummary"></div>
-      <div style="max-height:520px;overflow:auto;">
+      <div style="max-height:540px;overflow:auto;">
         <table>
           <thead><tr>
-            <th>编号</th><th>车牌</th><th>送修人</th><th>类型</th><th class="num">费用(¥)</th>
-            <th>公司承担</th><th>起草时间</th><th>创建部门</th><th>维保项目</th>
+            <th>风控</th><th>编号</th><th>车牌（点击查档案）</th><th>送修人</th><th>类型</th><th class="num">费用(¥)</th>
+            <th>起草时间</th><th>创建部门</th><th>维保项目</th>
           </tr></thead>
           <tbody id="recBody"></tbody>
         </table>
@@ -151,18 +405,7 @@
     </div>
   </section>
 
-  <section class="tab" id="tab-vehicle">
-    <div class="panel">
-      <div class="filters">
-        <label>选择车辆：</label>
-        <select id="vehSelect" style="min-width:340px;"></select>
-        <input type="text" id="vehSearch" placeholder="输入车牌 / 负责人快速过滤…" style="width:200px;">
-        <label><input type="checkbox" id="vehShowScrapped"> 包含已报废车辆</label>
-      </div>
-      <div id="vehDetail"></div>
-    </div>
-  </section>
-
+  <!-- TAB 5: 统计分析与修理厂比价 -->
   <section class="tab" id="tab-stats">
     <div class="two-col">
       <div class="panel">
@@ -188,63 +431,35 @@
         <div id="chartYearCount"></div>
       </div>
     </div>
+    <div class="panel">
+      <h2>🏭 承修修理厂同车型均价对比（识别高溢价修理厂与利益集中风险）</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>车型</th><th>承修修理厂</th><th class="num">承修单数</th><th class="num">该厂单均费用(¥)</th>
+            <th class="num">全库同车型单均(¥)</th><th class="num">相对车队溢价率</th><th>比价结论</th>
+          </tr></thead>
+          <tbody id="vendorBenchBody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 </main>
-<footer>车辆维修管理专项 · 数据来源 vehicles.db · 只读服务（OA 链接已内置 no-referrer 防拦截）</footer>
+
+<footer>车智管（vehicle-repair-mgmt）· 确定性 8 维风控规则引擎 + 本地 HTML 工作台 · 100% 脱敏仿真数据（OA 链接内置 no-referrer）</footer>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const FMT = n => (n==null||isNaN(n)) ? "-" : "¥" + Math.round(n).toLocaleString("zh-CN");
+const FMT = n => (n==null||isNaN(n)) ? "-" : "¥" + Number(n).toLocaleString("zh-CN", {minimumFractionDigits:0, maximumFractionDigits:2});
+const FMT0 = n => (n==null||isNaN(n)) ? "-" : "¥" + Math.round(n).toLocaleString("zh-CN");
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yearOf = t => { const m = String(t||"").match(/^\s*(\d{4})/); return m ? +m[1] : null; };
+const pct = (a,b)=> b ? (a/b*100).toFixed(1)+"%" : "-";
 
-let DATA = null, VEH = {}, joined = [], vehicleJoined = [];
-
-async function boot(){
-  try{
-    const r = await fetch("/api/data");
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    DATA = await r.json();
-  }catch(e){
-    $("headerInfo").innerHTML = "<span style='color:#ffd9d9'>数据加载失败: " + esc(e.message) + "</span>";
-    return;
-  }
-  for(const v of DATA.vehicles) VEH[v.id] = v;
-  joined = DATA.records.map(rec => {
-    const v = rec.vehicle_id != null ? VEH[rec.vehicle_id] : null;
-    return Object.assign({}, rec, {
-      vtype: v ? v.vehicle_type : "",
-      vplate: v ? v.plate : "",
-      vstatus: v ? v.status : "",
-      typeClass: classify(rec.repair_type)
-    });
-  });
-  // 按口径排除 non_vehicle（发电机/新摩托车等非车辆记录）参与车辆费用统计
-  vehicleJoined = joined.filter(r => r.match_method !== "non_vehicle");
-  const nonVehCnt = joined.length - vehicleJoined.length;
-
-  const inUse = DATA.vehicles.filter(v=>v.status==="在用").length;
-  const total = vehicleJoined.reduce((s,r)=>s+(r.cost||0),0);
-  const inUseCost = vehicleJoined.filter(r=>r.vstatus==="在用").reduce((s,r)=>s+(r.cost||0),0);
-  const company = vehicleJoined.reduce((s,r)=>s+((r.cost_by_company==="是")?(r.cost||0):0),0);
-  const fault = vehicleJoined.filter(r=>r.typeClass==="fault").reduce((s,r)=>s+(r.cost||0),0);
-  $("headerInfo").innerHTML =
-    "数据库：vehicles.db<br>台账 " + DATA.vehicles.length + " 辆（在用 " + inUse + "）· 维修记录 " + joined.length + " 条";
-  $("kpiGrid").innerHTML = kpis([
-    ["在用车辆", inUse + " 辆", "台账共 " + DATA.vehicles.length + " 辆，其中在用 " + inUse + " 辆"],
-    ["车辆维修记录", vehicleJoined.length + " 条", nonVehCnt ? ("另含非车辆记录 " + nonVehCnt + " 条已排除统计") : "已关联车辆 " + vehicleJoined.filter(r=>r.vehicle_id!=null).length + " 条"],
-    ["车辆维修总费用", FMT(total), "含在用与已报废车辆历史费用"],
-    ["公司承担费用", FMT(company), "占比 " + pct(company,total)],
-    ["在用车均费用", FMT(inUseCost / Math.max(inUse,1)), "在用车辆费用 ÷ 在用总数（含0维修车）"],
-    ["故障维修占比", pct(fault,total), "不含年审 / 保养计划性支出"]
-  ]);
-  renderOverview();
-  initFilters();
-  renderRecords();
-  initVehicleTab();
-  renderStats();
-}
+let DATA = null, IS_OFFLINE = false;
+let VEH = {}, VEH_BY_PLATE = {}, RISK_BY_NO = {}, RISK_BY_VID = {};
+let joined = [], vehicleJoined = [];
 
 function classify(t){
   const s = String(t||"");
@@ -254,53 +469,190 @@ function classify(t){
   return "other";
 }
 const TYPE_NAME = {fault:"故障维修", audit:"年审", maint:"日常保养", other:"其他"};
-const TYPE_COLOR = {fault:"#d64545", audit:"#d97706", maint:"#2f9e6e", other:"#9aa3af"};
-const pct = (a,b)=> b? (a/b*100).toFixed(1)+"%" : "-";
+const TYPE_COLOR = {fault:"#dc2626", audit:"#d97706", maint:"#15803d", other:"#94a3b8"};
+function riskBadge(level, score){
+  if(level==="high") return `<span class="tag risk-high">🔴 高风险 ${score!=null?score+"分":""}</span>`;
+  if(level==="medium") return `<span class="tag risk-medium">🟡 中风险 ${score!=null?score+"分":""}</span>`;
+  return `<span class="tag risk-low">🟢 低风险 ${score!=null?score+"分":""}</span>`;
+}
+function cleanItemsText(raw){
+  if(!raw) return "";
+  return String(raw).split(";").map(seg=>{
+    return seg.replace(/^\s*维修项目：(其他：)?/,"").replace(/\s*预估金额（元）：[\d.]+\s*备注：.*$/,"").trim();
+  }).filter(Boolean).join("；");
+}
+function estimateTotalJS(raw){
+  if(!raw) return null;
+  const ms = [...String(raw).matchAll(/预估金额（元）：([\d.]+)/g)];
+  if(!ms.length) return null;
+  return Math.round(ms.reduce((s,m)=>s+parseFloat(m[1]||"0"),0)*100)/100;
+}
 function kpis(items){
-  return items.map(k=>`<div class="kpi"><div class="label">${k[0]}</div><div class="value">${k[1]}</div><div class="note">${k[2]}</div></div>`).join("");
+  return items.map(k=>`<div class="kpi ${k[3]||""}" ${k[4]?`onclick="${k[4]}"`:""}><div class="label">${k[0]}</div><div class="value">${k[1]}</div><div class="note">${k[2]}</div></div>`).join("");
 }
 
+function switchTab(tabName){
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tabName));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("active", s.id==="tab-"+tabName));
+  if(tabName==="stats") renderStats();
+  if(tabName==="overview") renderOverviewCharts();
+}
+
+function jumpToVehicle(plateQuery){
+  const q = String(plateQuery||"").trim().toUpperCase();
+  if(!q) return;
+  let target = VEH_BY_PLATE[q];
+  if(!target){
+    target = DATA.vehicles.find(v =>
+      (v.plate||"").toUpperCase().includes(q) ||
+      (v.owner||"").toUpperCase().includes(q) ||
+      (v.brand_model||"").toUpperCase().includes(q)
+    );
+  }
+  if(!target){
+    alert("未找到匹配车辆：" + plateQuery);
+    return;
+  }
+  if(target.status !== "在用") $("vehShowScrapped").checked = true;
+  $("vehTypeFilter").value = "";
+  $("vehSearch").value = "";
+  fillVehicleSelect();
+  $("vehSelect").value = String(target.id);
+  switchTab("vehicle");
+  renderVehicle(target.id);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+async function boot(){
+  if(window.__EMBEDDED_DATA__){
+    DATA = window.__EMBEDDED_DATA__;
+    IS_OFFLINE = true;
+    $("modeBadge").textContent = "离线单文件演示版（内置全量仿真数据）";
+  } else {
+    try{
+      const r = await fetch("/api/data");
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      DATA = await r.json();
+      $("modeBadge").textContent = "本地实时联机版（DB 自动热刷新）";
+    }catch(e){
+      $("headerInfo").innerHTML = "<span style='color:#fecaca'>数据加载失败: " + esc(e.message) + "</span>";
+      return;
+    }
+  }
+  if(DATA.oa_url) $("btnOaLink").href = DATA.oa_url;
+
+  for(const v of DATA.vehicles){
+    VEH[v.id] = v;
+    VEH_BY_PLATE[(v.plate||"").toUpperCase()] = v;
+  }
+  const riskObj = DATA.risk || {summary:{high_risk_records:0,medium_risk_records:0,high_risk_cost:0,medium_risk_cost:0,rule_counts:{}}, rules_catalog:[], baselines:{rt_stats:{},vendor_stats:{}}, records:[], vehicles:[]};
+  for(const rr of (riskObj.records || [])) RISK_BY_NO[rr.approval_no] = rr;
+  for(const rv of (riskObj.vehicles || [])) RISK_BY_VID[rv.vehicle_id] = rv;
+
+  joined = DATA.records.map(rec => {
+    const v = rec.vehicle_id != null ? VEH[rec.vehicle_id] : null;
+    const rr = RISK_BY_NO[rec.approval_no] || null;
+    return Object.assign({}, rec, {
+      vtype: v ? v.vehicle_type : "",
+      vplate: v ? v.plate : "",
+      vstatus: v ? v.status : "",
+      typeClass: classify(rec.repair_type),
+      risk_level: rr ? rr.risk_level : "low",
+      risk_score: rr ? rr.risk_score : 0,
+      risk_hits: rr ? rr.hits : []
+    });
+  });
+  vehicleJoined = joined.filter(r => r.match_method !== "non_vehicle");
+
+  // 填充全局 datalist
+  $("plateDatalist").innerHTML = DATA.vehicles.map(v =>
+    `<option value="${esc(v.plate)}">${esc(v.plate)} | ${esc(v.vehicle_type)} | ${esc(v.dept)}-${esc(v.owner)}${v.usage_note?" [抢修车]":""}</option>`
+  ).join("");
+
+  const inUse = DATA.vehicles.filter(v=>v.status==="在用").length;
+  const total = vehicleJoined.reduce((s,r)=>s+(r.cost||0),0);
+  const inUseCost = vehicleJoined.filter(r=>r.vstatus==="在用").reduce((s,r)=>s+(r.cost||0),0);
+  const fault = vehicleJoined.filter(r=>r.typeClass==="fault").reduce((s,r)=>s+(r.cost||0),0);
+  const rs = riskObj.summary || {};
+
+  $("headerInfo").innerHTML =
+    `台账 ${DATA.vehicles.length} 辆（在用 ${inUse}）· 维修记录 ${joined.length} 条<br>` +
+    `风控拦截：🔴 高风险 ${rs.high_risk_records||0} 单 · 🟡 中风险 ${rs.medium_risk_records||0} 单`;
+  $("navRiskBadge").textContent = (rs.high_risk_records||0) + " 高危";
+
+  $("kpiGrid").innerHTML = kpis([
+    ["🔴 高风险 / 套现嫌疑", (rs.high_risk_records||0) + " 单", `涉险金额 ${FMT0(rs.high_risk_cost)}（${rs.high_risk_vehicles||0} 辆车），点此进入风控中心`, "kpi-red clickable", "switchTab('risk')"],
+    ["🟡 中风险待重点复核", (rs.medium_risk_records||0) + " 单", `涉险金额 ${FMT0(rs.medium_risk_cost)}，已自动生成核查话术`, "kpi-amber clickable", "switchTab('risk')"],
+    ["在用三轨车队", inUse + " 辆", `台账共 ${DATA.vehicles.length} 辆（汽车/摩托/电动）`, "clickable", "switchTab('vehicle')"],
+    ["车辆维修总费用", FMT0(total), `有效记录 ${vehicleJoined.length} 条（已排除非车辆）`],
+    ["在用车均费用", FMT0(inUseCost / Math.max(inUse,1)), "在用总费 ÷ 在用总车数（含0维修车）"],
+    ["故障维修占比", pct(fault,total), "剔除年审 / 日常保养计划性支出"]
+  ]);
+
+  renderOverviewRiskTable();
+  renderOverviewCharts();
+  renderRiskCenter();
+  initFilters();
+  renderRecords();
+  initVehicleTab();
+  renderStats();
+
+  // 绑定全局交互
+  $("btnGlobalLookup").onclick = ()=> jumpToVehicle($("globalPlateInput").value);
+  $("globalPlateInput").addEventListener("keydown", e=>{ if(e.key==="Enter") jumpToVehicle($("globalPlateInput").value); });
+  $("btnJumpRisk").onclick = ()=> switchTab("risk");
+  document.querySelectorAll("[data-jump-plate]").forEach(btn=>{
+    btn.onclick = ()=> jumpToVehicle(btn.dataset.jumpPlate);
+  });
+  document.querySelectorAll("#tabs button").forEach(btn=>{
+    btn.onclick = ()=> switchTab(btn.dataset.tab);
+  });
+}
+
+/* ---------- 图表库（纯 SVG，零外部依赖） ---------- */
 const SVGNS = "http://www.w3.org/2000/svg";
 function barChart(el, items, opt={}){
   el.innerHTML = "";
-  const w = el.clientWidth || 560, h = opt.height || 190;
-  const padL = 66, padR = 10, padT = 16, padB = 26;
+  if(!items.length){ el.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+  const w = Math.max(el.clientWidth || 540, 320), h = opt.height || 185;
+  const padL = 64, padR = 12, padT = 18, padB = 26;
   const max = Math.max(1, ...items.map(i=>i.value));
   const n = items.length;
-  const bw = Math.min(42, (w-padL-padR)/Math.max(n,1) * 0.62);
+  const bw = Math.min(40, (w-padL-padR)/Math.max(n,1) * 0.6);
   const gap = (w-padL-padR)/Math.max(n,1);
   const svg = document.createElementNS(SVGNS,"svg");
-  svg.setAttribute("width", w); svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width","100%"); svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   for(let g=0; g<=4; g++){
-    const y = padT + (h-padT-padB) * (1 - g/4);
+    const y = padT + (h-padT-padB)*(1-g/4);
     const line = document.createElementNS(SVGNS,"line");
     line.setAttribute("x1",padL); line.setAttribute("y1",y); line.setAttribute("x2",w-padR); line.setAttribute("y2",y);
-    line.setAttribute("stroke","#eef1f6");
+    line.setAttribute("stroke","#eef2f7");
     svg.appendChild(line);
     const t = document.createElementNS(SVGNS,"text");
     t.setAttribute("x",padL-6); t.setAttribute("y",y+4); t.setAttribute("text-anchor","end");
-    t.setAttribute("font-size","10"); t.setAttribute("fill","#9aa3af");
+    t.setAttribute("font-size","10"); t.setAttribute("fill","#94a3b8");
     t.textContent = opt.fmt ? opt.fmt(max*g/4) : Math.round(max*g/4);
     svg.appendChild(t);
   }
   items.forEach((it,i)=>{
     const x = padL + i*gap + (gap-bw)/2;
-    const vh = (h-padT-padB) * (it.value/max);
+    const vh = (h-padT-padB)*(it.value/max);
     const y = padT + (h-padT-padB) - vh;
     const rect = document.createElementNS(SVGNS,"rect");
-    rect.setAttribute("x",x); rect.setAttribute("y",y); rect.setAttribute("width",bw); rect.setAttribute("height",Math.max(vh,1));
-    rect.setAttribute("rx",3);
-    rect.setAttribute("fill", it.color || opt.color || "#2f6fd6");
+    rect.setAttribute("x",x); rect.setAttribute("y",y); rect.setAttribute("width",bw); rect.setAttribute("height",Math.max(vh,2));
+    rect.setAttribute("rx",3); rect.setAttribute("fill", it.color || opt.color || "#2563eb");
     svg.appendChild(rect);
-    const t = document.createElementNS(SVGNS,"text");
-    t.setAttribute("x",x+bw/2); t.setAttribute("y",y-5); t.setAttribute("text-anchor","middle");
-    t.setAttribute("font-size","10"); t.setAttribute("fill","#6b7280");
-    t.textContent = opt.showVal ? (opt.valFmt ? opt.valFmt(it.value) : it.value) : "";
-    svg.appendChild(t);
+    if(opt.showVal){
+      const t = document.createElementNS(SVGNS,"text");
+      t.setAttribute("x",x+bw/2); t.setAttribute("y",y-5); t.setAttribute("text-anchor","middle");
+      t.setAttribute("font-size","10"); t.setAttribute("fill","#475569");
+      t.textContent = opt.valFmt ? opt.valFmt(it.value) : it.value;
+      svg.appendChild(t);
+    }
     const lb = document.createElementNS(SVGNS,"text");
     lb.setAttribute("x",x+bw/2); lb.setAttribute("y",h-8); lb.setAttribute("text-anchor","middle");
-    lb.setAttribute("font-size","10"); lb.setAttribute("fill","#6b7280");
-    const label = String(it.label).length>7 ? String(it.label).slice(0,6)+"…" : it.label;
+    lb.setAttribute("font-size","10"); lb.setAttribute("fill","#64748b");
+    const label = String(it.label).length>9 ? String(it.label).slice(0,8)+"…" : it.label;
     lb.textContent = label;
     svg.appendChild(lb);
   });
@@ -309,27 +661,28 @@ function barChart(el, items, opt={}){
 
 function hBarChart(el, items, opt={}){
   el.innerHTML = "";
-  const w = el.clientWidth || 560;
-  const rowH = 24, padL = 130, padR = 70, padT = 6;
+  if(!items.length){ el.innerHTML = '<div class="empty">暂无数据</div>'; return; }
+  const w = Math.max(el.clientWidth || 540, 320);
+  const rowH = 24, padL = 132, padR = 76, padT = 6;
   const h = padT + items.length*rowH + 8;
   const max = Math.max(1, ...items.map(i=>i.value));
   const svg = document.createElementNS(SVGNS,"svg");
-  svg.setAttribute("width", w); svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width","100%"); svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   items.forEach((it,i)=>{
     const y = padT + i*rowH;
     const t = document.createElementNS(SVGNS,"text");
     t.setAttribute("x",padL-8); t.setAttribute("y",y+13); t.setAttribute("text-anchor","end");
-    t.setAttribute("font-size","11"); t.setAttribute("fill","#4b5563");
+    t.setAttribute("font-size","11"); t.setAttribute("fill","#334155");
     t.textContent = String(it.label).length>12 ? String(it.label).slice(0,11)+"…" : it.label;
     svg.appendChild(t);
-    const bw = (w-padL-padR) * (it.value/max);
+    const bw = (w-padL-padR)*(it.value/max);
     const rect = document.createElementNS(SVGNS,"rect");
     rect.setAttribute("x",padL); rect.setAttribute("y",y+3); rect.setAttribute("width",Math.max(bw,2)); rect.setAttribute("height",16);
-    rect.setAttribute("rx",3); rect.setAttribute("fill", it.color || opt.color || "#2f6fd6");
+    rect.setAttribute("rx",3); rect.setAttribute("fill", it.color || opt.color || "#2563eb");
     svg.appendChild(rect);
     const v = document.createElementNS(SVGNS,"text");
     v.setAttribute("x",padL+bw+6); v.setAttribute("y",y+15);
-    v.setAttribute("font-size","10"); v.setAttribute("fill","#6b7280");
+    v.setAttribute("font-size","10.5"); v.setAttribute("fill","#475569");
     v.textContent = opt.fmt ? opt.fmt(it.value) : it.value;
     svg.appendChild(v);
   });
@@ -338,7 +691,7 @@ function hBarChart(el, items, opt={}){
 
 function donut(el, items, total){
   el.innerHTML = "";
-  const size = 170, cx = size/2, cy = size/2, R = 62;
+  const size = 172, cx = size/2, cy = size/2, R = 62;
   const svg = document.createElementNS(SVGNS,"svg");
   svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
   let acc = 0;
@@ -356,51 +709,48 @@ function donut(el, items, total){
   });
   const t = document.createElementNS(SVGNS,"text");
   t.setAttribute("x",cx); t.setAttribute("y",cy+1); t.setAttribute("text-anchor","middle");
-  t.setAttribute("font-size","13"); t.setAttribute("font-weight","700"); t.setAttribute("fill","#1f2937");
-  t.textContent = total ? "¥" + (Math.round(total/10000*10)/10) + "万" : "-";
+  t.setAttribute("font-size","13"); t.setAttribute("font-weight","700"); t.setAttribute("fill","#0f172a");
+  t.textContent = total ? "¥" + (total/10000).toFixed(1) + "万" : "-";
   svg.appendChild(t);
   const t2 = document.createElementNS(SVGNS,"text");
   t2.setAttribute("x",cx); t2.setAttribute("y",cy+16); t2.setAttribute("text-anchor","middle");
-  t2.setAttribute("font-size","10"); t2.setAttribute("fill","#9aa3af");
+  t2.setAttribute("font-size","10"); t2.setAttribute("fill","#94a3b8");
   t2.textContent = "总费用";
   svg.appendChild(t2);
   el.appendChild(svg);
 }
 
-function renderOverview(){
-  const byYear = {};
-  for(const r of vehicleJoined){ const y = yearOf(r.draft_time); if(y) byYear[y] = (byYear[y]||0) + (r.cost||0); }
-  const years = Object.keys(byYear).sort();
-  barChart($("chartYear"), years.map(y=>({label:y+"年", value:Math.round(byYear[y])})),
-    {height:180, showVal:true, valFmt:v=>v>=10000 ? (v/10000).toFixed(1)+"万" : v});
-  $("legendYear").innerHTML = `<span><i style="background:#2f6fd6"></i>年度车辆维修费用</span>`;
-
-  const byType = {};
-  for(const r of vehicleJoined){ byType[r.typeClass] = (byType[r.typeClass]||0) + (r.cost||0); }
-  const tItems = ["fault","audit","maint","other"].filter(k=>byType[k]).map(k=>({key:k, label:TYPE_NAME[k], value:byType[k], color:TYPE_COLOR[k]}));
-  const tSum = tItems.reduce((s,i)=>s+i.value,0);
-  donut($("chartType"), tItems, tSum);
-  $("legendType").innerHTML = tItems.map(i=>`<span><i style="background:${i.color}"></i>${i.label} ${FMT(i.value)}（${pct(i.value, tSum)}）</span>`).join("");
-
-  const byDept = {};
-  for(const r of vehicleJoined){ const d = r.create_dept || "未知"; byDept[d] = (byDept[d]||0) + (r.cost||0); }
-  const depts = Object.entries(byDept).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  hBarChart($("chartDept"), depts.map(([label,value])=>({label, value:Math.round(value)})), {fmt:FMT});
-
-  const parts = clusterParts();
-  hBarChart($("chartParts"), parts.slice(0,10).map(p=>({label:p.k, value:p.cnt})),
-    {color:"#e8734a", fmt:v=>v+"次"});
+/* ---------- TAB 1: 总览 ---------- */
+function renderOverviewRiskTable(){
+  const recs = (DATA.risk && DATA.risk.records ? DATA.risk.records : [])
+    .filter(r => r.risk_level === "high" || r.risk_level === "medium")
+    .slice(0, 8);
+  $("overviewRiskBody").innerHTML = recs.length ? recs.map(r => {
+    const pills = (r.hits||[]).map(h=>`<span class="rule-pill ${h.severity}">${esc(h.rule_id)} ${esc(h.name)}</span>`).join("");
+    const ev = (r.hits||[]).map(h=>h.evidence).join("；");
+    return `<tr>
+      <td>${riskBadge(r.risk_level, r.risk_score)}</td>
+      <td class="mono">${esc(r.approval_no)}</td>
+      <td><button class="plate-btn" onclick="jumpToVehicle('${esc(r.plate)}')">${esc(r.plate)}</button></td>
+      <td>${esc(r.vehicle_type)}</td>
+      <td>${esc(r.repair_type)}</td>
+      <td class="num"><strong>${FMT(r.cost)}</strong></td>
+      <td>${pills}</td>
+      <td style="font-size:12px;color:var(--sub);max-width:340px;">${esc(ev)}</td>
+      <td><button class="btn btn-sm" onclick="jumpToVehicle('${esc(r.plate)}')">单车诊断 →</button></td>
+    </tr>`;
+  }).join("") : '<tr><td colspan="9" class="empty">暂无中高风险预警记录</td></tr>';
 }
 
 const PART_DICT = [
   ["轮胎", /轮胎|胎/], ["离合器", /离合/], ["边箱挂架", /边箱|挂架|箱体/],
-  ["减震", /减震|避震/], ["发动机气缸", /发动机|气缸|缸体|大修/], ["变速箱", /变速箱|变速器|挂挡/],
-  ["刹车", /刹车|制动|刹车片|刹车鼓/], ["电瓶电气", /电瓶|电池|电气|线路|电路/],
-  ["ECU/电脑板", /ECU|电脑板|电控|控制器/], ["启动电机", /启动机|马达|起动机/],
-  ["发电机", /发电机/], ["空调", /空调/], ["转向/传动", /转向|传动|万向节|半轴|传动轴/],
-  ["消声器/排气", /消声|排气管|排气/], ["灯光", /灯光|大灯|灯泡/],
-  ["车架/车身", /车架|车身|货箱|车厢|大梁/], ["油路/油泵", /油泵|油路|喷油/],
-  ["冷却系统", /水箱|散热器|冷却/], ["常规保养件", /机油|滤芯|滤清器/], ["年审检测", /年审|检测|检车/],
+  ["减震", /减震|避震/], ["发动机气缸", /发动机|气缸|缸体|缸盖|大修/], ["变速箱", /变速箱|变速器|挂挡/],
+  ["刹车", /刹车|制动|刹车片|刹车鼓/], ["电瓶电气", /电瓶|蓄电池|电池|电气|线路|电路/],
+  ["控制器/ECU", /ECU|电脑板|电控|控制器/], ["启动电机", /启动机|马达|起动机/],
+  ["发电机", /发电机|整流桥/], ["空调", /空调|压缩机|冷媒/], ["转向/传动", /转向|传动|万向节|半轴|传动轴/],
+  ["消声器/排气", /消声|排气管|排气|DPF/], ["灯光", /灯光|大灯|灯泡/],
+  ["玻璃/车身", /挡风玻璃|车架|车身|货箱/], ["冷却系统", /水箱|散热器|冷却|防冻液/],
+  ["常规保养件", /机油|滤芯|滤清器|保养/], ["年审检测", /年审|检测|检车/],
 ];
 function clusterParts(){
   const cnt = {};
@@ -408,11 +758,356 @@ function clusterParts(){
     const txt = String(r.items||"");
     let hit = false;
     for(const [k,re] of PART_DICT){ if(re.test(txt)){ cnt[k] = (cnt[k]||0)+1; hit = true; } }
-    if(!hit) cnt["其他/未标注"] = (cnt["其他/未标注"]||0)+1;
+    if(!hit) cnt["其他/黑箱未标注"] = (cnt["其他/黑箱未标注"]||0)+1;
   }
   return Object.entries(cnt).map(([k,cnt])=>({k, cnt})).sort((a,b)=>b.cnt-a.cnt);
 }
 
+function renderOverviewCharts(){
+  const byYear = {};
+  for(const r of vehicleJoined){ const y = yearOf(r.draft_time); if(y) byYear[y] = (byYear[y]||0) + (r.cost||0); }
+  const years = Object.keys(byYear).sort();
+  barChart($("chartYear"), years.map(y=>({label:y+"年", value:Math.round(byYear[y])})),
+    {height:180, showVal:true, valFmt:v=>v>=10000?(v/10000).toFixed(1)+"万":v});
+  $("legendYear").innerHTML = `<span><i style="background:#2563eb"></i>年度车辆维修费用</span>`;
+
+  const byType = {};
+  for(const r of vehicleJoined){ byType[r.typeClass] = (byType[r.typeClass]||0) + (r.cost||0); }
+  const tItems = ["fault","audit","maint","other"].filter(k=>byType[k]).map(k=>({key:k, label:TYPE_NAME[k], value:byType[k], color:TYPE_COLOR[k]}));
+  const tSum = tItems.reduce((s,i)=>s+i.value,0);
+  donut($("chartType"), tItems, tSum);
+  $("legendType").innerHTML = tItems.map(i=>`<span><i style="background:${i.color}"></i>${i.label} ${FMT0(i.value)}（${pct(i.value,tSum)}）</span>`).join("");
+
+  const byDept = {};
+  for(const r of vehicleJoined){ const d = r.create_dept || "未知"; byDept[d] = (byDept[d]||0) + (r.cost||0); }
+  const depts = Object.entries(byDept).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  hBarChart($("chartDept"), depts.map(([label,value])=>({label, value:Math.round(value)})), {fmt:FMT0});
+
+  const parts = clusterParts();
+  hBarChart($("chartParts"), parts.slice(0,10).map(p=>({label:p.k, value:p.cnt})), {color:"#ea580c", fmt:v=>v+"次"});
+}
+
+/* ---------- TAB 2: 异常与套现风控中心 ---------- */
+function renderRiskCenter(){
+  const rk = DATA.risk || {summary:{}, rules_catalog:[], records:[]};
+  const s = rk.summary || {};
+  const rc = s.rule_counts || {};
+
+  $("riskKpiGrid").innerHTML = kpis([
+    ["🔴 高风险单据（建议拦截）", (s.high_risk_records||0)+" 单", `涉险金额 ${FMT(s.high_risk_cost)} · 涉及 ${s.high_risk_vehicles||0} 辆车`, "kpi-red"],
+    ["🟡 中风险单据（重点复核）", (s.medium_risk_records||0)+" 单", `涉险金额 ${FMT(s.medium_risk_cost)} · 涉及 ${s.medium_risk_vehicles||0} 辆车`, "kpi-amber"],
+    ["🟢 低风险合规单据", (s.low_risk_records||0)+" 单", `占全库评估单据 ${pct(s.low_risk_records||0, s.total_evaluated||1)}`],
+    ["🛡️ 抢修工况豁免生效", (rc.E01||0)+" 次", "对台账登记重载抢修车自动降权并留痕，防止机械误伤"]
+  ]);
+
+  $("ruleMatrixBody").innerHTML = (rk.rules_catalog||[]).map(rule => {
+    const cnt = rc[rule.rule_id] || 0;
+    const cls = rule.severity==="high" ? "high" : (rule.severity==="medium" ? "medium" : "info");
+    return `<tr>
+      <td><span class="rule-pill ${cls}">${esc(rule.rule_id)}</span></td>
+      <td><strong>${esc(rule.name)}</strong></td>
+      <td><span class="tag ${rule.severity==="high"?"risk-high":(rule.severity==="medium"?"risk-medium":"risk-info")}">${esc(rule.category)}</span></td>
+      <td class="num"><strong>${rule.score > 0 ? "+"+rule.score : rule.score}</strong></td>
+      <td style="font-size:12.5px;color:var(--sub);">${esc(rule.criterion)}</td>
+      <td class="num"><strong>${cnt} 次</strong></td>
+    </tr>`;
+  }).join("");
+
+  $("riskFilterRule").innerHTML = `<option value="">全部风控规则</option>` +
+    (rk.rules_catalog||[]).map(r=>`<option value="${esc(r.rule_id)}">${esc(r.rule_id)} · ${esc(r.name)} (${rc[r.rule_id]||0})</option>`).join("");
+
+  ["riskFilterLevel","riskFilterRule"].forEach(id=>$(id).onchange = renderRiskList);
+  $("riskFilterKw").oninput = renderRiskList;
+  $("btnRunSim").onclick = runRiskSimulator;
+  renderRiskList();
+}
+
+function renderRiskList(){
+  const recs = (DATA.risk && DATA.risk.records) ? DATA.risk.records : [];
+  const lvl = $("riskFilterLevel").value;
+  const rid = $("riskFilterRule").value;
+  const kw = ($("riskFilterKw").value||"").trim().toLowerCase();
+
+  const list = recs.filter(r => {
+    if(lvl==="high" && r.risk_level!=="high") return false;
+    if(lvl==="medium" && r.risk_level==="low") return false;
+    if(rid && !(r.hit_rule_ids||[]).includes(rid)) return false;
+    if(kw){
+      const hay = `${r.approval_no} ${r.plate} ${r.items_clean} ${r.vendor} ${(r.hit_rule_ids||[]).join(" ")}`.toLowerCase();
+      if(!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  $("riskListSummary").textContent = `命中 ${list.length} 条记录，合计金额 ${FMT(list.reduce((s,x)=>s+(x.cost||0),0))}`;
+  $("riskListBody").innerHTML = list.length ? list.map(r => {
+    const hitsHtml = (r.hits||[]).length ? (r.hits||[]).map(h =>
+      `<div style="margin-bottom:4px;"><span class="rule-pill ${h.severity}">${esc(h.rule_id)} ${esc(h.name)} (${h.score_delta>0?"+"+h.score_delta:h.score_delta})</span> ${esc(h.evidence)}</div>`
+    ).join("") : '<span style="color:var(--muted)">各项指标均在同车型正常基线内</span>';
+    const qsHtml = (r.audit_questions||[]).length ?
+      `<div class="evidence-box ${r.risk_level}"><strong>💬 给非专业审批人的白话核查追问：</strong><ul class="q-list">${r.audit_questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>` : "";
+    const noLink = r.doc_url ? `<a class="link mono" href="${esc(r.doc_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(r.approval_no)}</a>` : `<span class="mono">${esc(r.approval_no)}</span>`;
+    return `<tr>
+      <td>${riskBadge(r.risk_level, r.risk_score)}</td>
+      <td>${noLink}<div style="font-size:11.5px;color:var(--muted);">${esc((r.draft_time||"").slice(0,10))}</div></td>
+      <td><button class="plate-btn" onclick="jumpToVehicle('${esc(r.plate)}')">${esc(r.plate)}</button><div style="font-size:11.5px;color:var(--sub);margin-top:3px;">${esc(r.vehicle_type)}</div></td>
+      <td>${esc(r.repair_type)}<div style="font-size:11.5px;color:var(--sub);">${esc(r.vendor)}</div></td>
+      <td class="num"><strong>${FMT(r.cost)}</strong></td>
+      <td>
+        <div style="font-size:12px;color:var(--sub);margin-bottom:4px;"><strong>明细：</strong>${esc(r.items_clean||"—")}</div>
+        ${hitsHtml}${qsHtml}
+      </td>
+    </tr>`;
+  }).join("") : '<tr><td colspan="6" class="empty">无匹配风险记录</td></tr>';
+}
+
+/* 在线试算器（联机调用后端 /api/check-risk，离线时自动使用同逻辑 JS 规则引擎） */
+function fillSimCase(kind){
+  if(kind==="mismatch"){
+    $("simPlate").value = "EV3968"; $("simType").value = "日常保养"; $("simCost").value = "1280";
+    $("simVendor").value = "星城瑞丰汽修中心"; $("simItems").value = "更换全合成机油及四轮定位";
+  } else if(kind==="split"){
+    $("simPlate").value = "粤X1017B"; $("simType").value = "故障维修"; $("simCost").value = "1850";
+    $("simVendor").value = "星城瑞丰汽修中心"; $("simItems").value = "底盘杂项维修一批；配件一批";
+  } else if(kind==="maint"){
+    $("simPlate").value = "粤X8820A"; $("simType").value = "日常保养"; $("simCost").value = "2450";
+    $("simVendor").value = "星城瑞丰汽修中心"; $("simItems").value = "常规保养；更换蓄电池及缸盖渗油大修";
+  } else {
+    $("simPlate").value = "粤X6612B"; $("simType").value = "日常保养"; $("simCost").value = "820";
+    $("simVendor").value = "星城恒通汽车服务有限公司"; $("simItems").value = "全合成机油 5W-30；机油滤清器与空气滤芯保养";
+  }
+  runRiskSimulator();
+}
+
+function evalRiskOfflineJS(plate, repairType, cost, itemsText, vendor){
+  const v = VEH_BY_PLATE[plate.trim().toUpperCase()] || null;
+  const vtype = v ? v.vehicle_type : "汽车";
+  const hits = [], qs = [];
+  let score = 0; const codes = new Set();
+  const add = (id, code, name, sev, delta, ev, q)=>{
+    score += delta; codes.add(code);
+    hits.push({rule_id:id, name, severity:sev, score_delta:delta, evidence:ev, question:q});
+    if(q) qs.push(q);
+  };
+  const impMap = {
+    "电动车":[["发动机/机油",/发动机|机油|三滤|缸盖/],["四轮定位/变速箱",/四轮定位|变速箱|离合器|水箱|压缩机/]],
+    "摩托车":[["四轮定位/空调/挡风玻璃",/四轮定位|空调压缩机|挡风玻璃|DPF/]],
+    "汽车":[["电动车控制器",/电动车无刷控制器|电动车控制器/]]
+  };
+  const bad = (impMap[vtype]||[]).filter(([,re])=>re.test(itemsText)).map(([k])=>k);
+  if(bad.length) add("R01","R01","跨车型物理错配","high",45,`车辆类型为【${vtype}】，但申报了跨车型部件：${bad.join("、")}`,`该车为${vtype}，为何出现「${bad.join("、")}」？请核实是否串车套票或套现。`);
+  if(repairType==="日常保养" && /大修|缸盖|变速箱|总成|压缩机|钣金|喷漆/.test(itemsText)){
+    add("R02","R02","维修科目错挂/夹带大修","medium",25,"申报「日常保养」却夹带大修/总成项目","请拆分大修项目，改走「故障维修」审批。");
+  }
+  const vHist = v ? vehicleJoined.filter(r=>r.vehicle_id===v.id) : [];
+  if(/电瓶|蓄电池/.test(itemsText) && vHist.some(h=>/电瓶|蓄电池/.test(h.items||"") && h.draft_time>="2026-01-01")){
+    add("R03","R03","同部件超频重复换件","high",35,"本年度内已有蓄电池更换历史，低于 365 天标准寿命周期","本车近期刚换过电瓶，为何再次更换？是否在质保期内？请提供旧件照片。");
+  }
+  const thr = vtype==="汽车"?2000:(vtype==="摩托车"?800:400);
+  if(cost>=thr*0.7 && cost<thr && vHist.some(h=>h.cost>=thr*0.7 && h.cost<thr && h.draft_time>="2026-11-10")){
+    add("R04","R04","临界拆单规避审批","high",35,`金额 ¥${cost} 卡在 ${vtype} 审批阈值 ¥${thr} 下方且近期已有临界单据`,"疑似拆单规避高阶审批，请说明为何不合并送修。");
+  }
+  const vThr = vtype==="汽车"?800:(vtype==="摩托车"?300:200);
+  if(cost>=vThr && /一批|杂项|其他/.test(itemsText) && !/机油|滤芯|轮胎|刹车|电瓶|离合|缸盖|水箱|压缩机|控制器/.test(itemsText)){
+    add("R05","R05","笼统黑箱项目/无明细大额","high",30,`实付 ¥${cost} ≥ 门槛 ¥${vThr}，但明细仅写「${itemsText}」无具体部件`,"请承修厂补充具体部件名称、型号与逐项单价清单。");
+  }
+  if(v && v.usage_note && v.usage_note.includes("抢修") && score>0){
+    add("E01","E01","抢修重载正常工况豁免","info",-15,`台账标注：${v.usage_note}`,"提示：该车属抢修重载车，建议重点核验配件真实性。");
+  }
+  score = Math.max(0, Math.min(100, score));
+  const level = (score>=60 || codes.has("R01")) ? "high" : (score>=25 ? "medium" : "low");
+  return {plate, vehicle_type:vtype, risk_score:score, risk_level:level, hits, audit_questions:qs};
+}
+
+async function runRiskSimulator(){
+  const plate = $("simPlate").value.trim();
+  const repair_type = $("simType").value;
+  const cost = parseFloat($("simCost").value || "0");
+  const vendor = $("simVendor").value.trim();
+  const items = $("simItems").value.trim();
+  let res;
+  if(!IS_OFFLINE){
+    try{
+      const r = await fetch("/api/check-risk", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({plate, repair_type, cost, vendor, items})
+      });
+      res = await r.json();
+    }catch(e){
+      res = evalRiskOfflineJS(plate, repair_type, cost, items, vendor);
+    }
+  } else {
+    res = evalRiskOfflineJS(plate, repair_type, cost, items, vendor);
+  }
+  const hitsHtml = (res.hits||[]).length ? (res.hits||[]).map(h =>
+    `<div style="margin:4px 0;"><span class="rule-pill ${h.severity}">${esc(h.rule_id)} ${esc(h.name)} (${h.score_delta>0?"+"+h.score_delta:h.score_delta}分)</span> ${esc(h.evidence)}</div>`
+  ).join("") : `<div style="color:var(--green);font-weight:600;">✅ 全部 8 维确定性规则均通过，未检出科目错挂、跨车型错配、超频换件或拆单套现信号，可常规放行。</div>`;
+  const qsHtml = (res.audit_questions||[]).length ?
+    `<div style="margin-top:8px;"><strong>💬 自动生成白话追问话术（可直接发给送修人/修理厂）：</strong><ul class="q-list">${res.audit_questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>` : "";
+  $("simResult").innerHTML = `<div class="evidence-box ${res.risk_level}">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+      ${riskBadge(res.risk_level, res.risk_score)}
+      <strong>对象：${esc(res.plate||plate)}（${esc(res.vehicle_type||"未知车型")}）· ${esc(repair_type)} · ${FMT(cost)}</strong>
+    </div>
+    ${hitsHtml}${qsHtml}
+  </div>`;
+}
+
+/* ---------- TAB 3: 单车档案与深度诊断 ---------- */
+function initVehicleTab(){
+  fillVehicleSelect();
+  $("vehSearch").addEventListener("input", fillVehicleSelect);
+  $("vehTypeFilter").addEventListener("change", fillVehicleSelect);
+  $("vehShowScrapped").addEventListener("change", fillVehicleSelect);
+  $("vehSelect").addEventListener("change", ()=> renderVehicle(+$("vehSelect").value));
+  $("btnExportProfile").onclick = ()=>{
+    const v = VEH[+$("vehSelect").value];
+    if(!v) return;
+    if(IS_OFFLINE){
+      window.print();
+    } else {
+      window.open("/api/profile?plate=" + encodeURIComponent(v.plate), "_blank");
+    }
+  };
+  // 默认选中明星演示车 粤X8820A
+  const star = VEH_BY_PLATE["粤X8820A"] || DATA.vehicles[0];
+  if(star){ $("vehSelect").value = String(star.id); renderVehicle(star.id); }
+}
+
+function fillVehicleSelect(){
+  const kw = ($("vehSearch").value||"").trim().toLowerCase();
+  const vt = $("vehTypeFilter").value;
+  const showScrapped = $("vehShowScrapped").checked;
+  const curVal = $("vehSelect").value;
+  const list = DATA.vehicles.filter(v => {
+    if(!showScrapped && v.status !== "在用") return false;
+    if(vt && v.vehicle_type !== vt) return false;
+    if(kw && !(`${v.plate} ${v.owner||""} ${v.dept||""} ${v.brand_model||""}`).toLowerCase().includes(kw)) return false;
+    return true;
+  }).sort((a,b)=>{
+    const ra = RISK_BY_VID[a.id], rb = RISK_BY_VID[b.id];
+    const sa = ra ? (ra.high_count*100 + ra.max_risk_score) : 0;
+    const sb = rb ? (rb.high_count*100 + rb.max_risk_score) : 0;
+    return sb - sa || a.plate.localeCompare(b.plate);
+  });
+
+  $("vehSelect").innerHTML = list.map(v => {
+    const rv = RISK_BY_VID[v.id];
+    const icon = rv && rv.risk_level==="high" ? "🔴 " : (rv && rv.risk_level==="medium" ? "🟡 " : "");
+    const statusTag = v.status==="在用" ? "" : ` [${v.status}]`;
+    const noteTag = v.usage_note && v.usage_note.includes("抢修") ? " [抢修]" : "";
+    return `<option value="${v.id}">${icon}${esc(v.plate)}${statusTag}${noteTag} · ${esc(v.vehicle_type)} · ${esc(v.dept||"")} (${esc(v.owner||"")})</option>`;
+  }).join("");
+  if(curVal && list.some(v=>String(v.id)===curVal)) $("vehSelect").value = curVal;
+  else if(list.length) renderVehicle(list[0].id);
+  else $("vehDetail").innerHTML = '<div class="empty">无匹配车辆</div>';
+}
+
+function renderVehicle(vid){
+  const v = VEH[vid];
+  if(!v){ $("vehDetail").innerHTML = '<div class="empty">请选择车辆</div>'; return; }
+  const recs = joined.filter(r => r.vehicle_id === vid).sort((a,b)=>(b.draft_time||"").localeCompare(a.draft_time||""));
+  const rv = RISK_BY_VID[vid] || {risk_level:"low", max_risk_score:0, high_count:0, medium_count:0, rule_ids:[]};
+  const total = recs.reduce((s,r)=>s+(r.cost||0),0);
+
+  // 同车型在用车辆车均与排名
+  const sameTypeUse = DATA.vehicles.filter(x=>x.vehicle_type===v.vehicle_type && x.status==="在用");
+  const sameCostByVid = {};
+  for(const x of sameTypeUse) sameCostByVid[x.id] = 0;
+  for(const r of vehicleJoined){ if(r.vehicle_id in sameCostByVid) sameCostByVid[r.vehicle_id] += (r.cost||0); }
+  const sameCosts = Object.values(sameCostByVid);
+  const sameAvg = sameCosts.length ? sameCosts.reduce((a,b)=>a+b,0)/sameCosts.length : 0;
+  const sortedSame = Object.entries(sameCostByVid).sort((a,b)=>b[1]-a[1]);
+  const rankIdx = sortedSame.findIndex(([id])=>+id===vid);
+  const rankStr = rankIdx>=0 ? `第 ${rankIdx+1} / ${sortedSame.length} 名` : "已报废/未入在用榜";
+
+  // 预实背离统计
+  const devRecs = recs.filter(r => {
+    const e = estimateTotalJS(r.items);
+    return e && e>0 && Math.abs((r.cost||0)/e - 1) > 0.25;
+  });
+  // 聚合全部白话追问话术
+  const allQs = [];
+  for(const r of recs){
+    const rr = RISK_BY_NO[r.approval_no];
+    if(rr && rr.audit_questions) for(const q of rr.audit_questions) if(!allQs.includes(q)) allQs.push(q);
+  }
+  const rulePills = (rv.rule_ids||[]).map(rid=>{
+    const cls = ["R01","R03","R04","R05","R07"].includes(rid) ? "high" : (rid==="E01"?"info":"medium");
+    return `<span class="rule-pill ${cls}">${esc(rid)}</span>`;
+  }).join("") || '<span class="tag risk-low">全部 8 维风控规则通过</span>';
+
+  const bannerHtml = `<div class="veh-banner ${rv.risk_level}">
+    <div style="flex:1;min-width:260px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+        <span style="font-size:19px;font-weight:800;" class="mono">${esc(v.plate)}</span>
+        ${riskBadge(rv.risk_level, rv.max_risk_score)}
+        ${v.usage_note ? `<span class="tag risk-info">🛡️ ${esc(v.usage_note)}</span>` : ""}
+      </div>
+      <div style="font-size:12.5px;color:var(--sub);">触发规则汇总：${rulePills}</div>
+      ${allQs.length ? `<div style="margin-top:8px;font-size:12.5px;"><strong>💬 审批/复核重点追问清单：</strong><ul class="q-list">${allQs.slice(0,4).map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>` : ""}
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:12px;color:var(--sub);">高风险单据 / 中风险单据</div>
+      <div style="font-size:20px;font-weight:800;color:${rv.high_count?"var(--red)":"var(--primary-d)"};">${rv.high_count} 高危 / ${rv.medium_count} 中危</div>
+    </div>
+  </div>`;
+
+  const cardHtml = `<div class="veh-card">
+    <div class="item"><div class="l">车型 / 品牌型号</div><div class="v">${esc(v.vehicle_type)} · ${esc(v.brand_model||"-")}</div></div>
+    <div class="item"><div class="l">所属部门 / 班组</div><div class="v">${esc(v.dept||"-")} / ${esc(v.team||"-")}</div></div>
+    <div class="item"><div class="l">责任人 / 状态</div><div class="v">${esc(v.owner||"-")} · ${esc(v.status||"-")}</div></div>
+    <div class="item"><div class="l">购置日期</div><div class="v">${esc(v.purchase_date||"-")}</div></div>
+    <div class="item"><div class="l">停放点</div><div class="v">${esc(v.parking||"-")}</div></div>
+  </div>`;
+
+  const ratioSame = sameAvg>0 ? (total/sameAvg).toFixed(2) : "-";
+  const diagHtml = `<div class="diag-grid">
+    <div class="diag-card ${total>sameAvg*1.8?"warn":""}"><div class="t">累计维修总额</div><div class="v">${FMT(total)}</div><div class="d">共 ${recs.length} 次 · 同车型车均 ${FMT0(sameAvg)}（${ratioSame}×）</div></div>
+    <div class="diag-card"><div class="t">同车型费用排名</div><div class="v">${rankStr}</div><div class="d">口径：全库在用${esc(v.vehicle_type)}（含 0 维修车）</div></div>
+    <div class="diag-card ${devRecs.length?"warn":""}"><div class="t">预估 vs 实付背离</div><div class="v">${devRecs.length} 单</div><div class="d">${devRecs.length?"存在事后大幅增项，建议核查拆检单":"无显著预实背离"}</div></div>
+    <div class="diag-card ${rv.high_count?"warn":""}"><div class="t">8 维异常/套现体检</div><div class="v">${rv.high_count?"🔴 存在高危信号":(rv.medium_count?"🟡 存在中危关注":"🟢 体检正常")}</div><div class="d">命中规则：${(rv.rule_ids||[]).join("、") || "无"}</div></div>
+  </div>`;
+
+  const rowsHtml = recs.length ? recs.map(r => {
+    const rr = RISK_BY_NO[r.approval_no];
+    const pills = rr && rr.hits.length ? rr.hits.map(h=>`<span class="rule-pill ${h.severity}">${esc(h.rule_id)} ${esc(h.name)}</span>`).join("") : `<span class="tag risk-low">合规</span>`;
+    const ev = rr && rr.hits.length ? `<div style="font-size:11.5px;color:#991b1b;margin-top:3px;">${esc(rr.hits.map(h=>h.evidence).join("；"))}</div>` : "";
+    const noLink = r.doc_url ? `<a class="link mono" href="${esc(r.doc_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(r.approval_no)}</a>` : `<span class="mono">${esc(r.approval_no)}</span>`;
+    return `<tr>
+      <td>${riskBadge(r.risk_level, r.risk_score)}</td>
+      <td>${noLink}</td>
+      <td>${esc((r.draft_time||"").slice(0,10))}</td>
+      <td><span class="tag tag-${r.typeClass}">${esc(r.repair_type||"-")}</span></td>
+      <td class="num"><strong>${FMT(r.cost)}</strong></td>
+      <td class="items-cell">${esc(cleanItemsText(r.items)||"-")}</td>
+      <td>${pills}${ev}</td>
+    </tr>`;
+  }).join("") : '<tr><td colspan="7" class="empty">该车暂无历史维修记录（0 维修车）</td></tr>';
+
+  $("vehDetail").innerHTML = `${bannerHtml}${cardHtml}${diagHtml}
+    <div class="panel" style="margin-bottom:14px;">
+      <h2>历次维修费用走势</h2>
+      <div id="vehTrendChart"></div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr>
+          <th>风控</th><th>审批单号</th><th>起草日期</th><th>类型</th><th class="num">费用(¥)</th><th>维修项目明细</th><th>8 维规则核查结论</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+
+  const chrono = [...recs].reverse();
+  barChart($("vehTrendChart"), chrono.map(r=>({
+    label: (r.draft_time||"").slice(2,10),
+    value: Math.round(r.cost||0),
+    color: r.risk_level==="high" ? "#dc2626" : (r.risk_level==="medium" ? "#d97706" : "#2563eb")
+  })), {height:175, showVal:true, valFmt:FMT0});
+}
+
+/* ---------- TAB 4: 维修记录检索 ---------- */
 let recFiltered = [], recPage = 0, REC_PER_PAGE = 20;
 function initFilters(){
   const years = new Set(), types = new Set(), depts = new Set(), vtypes = new Set();
@@ -427,238 +1122,116 @@ function initFilters(){
   [...depts].sort().forEach(d=>{ const o=document.createElement("option"); o.value=d; o.textContent=d; $("fDept").appendChild(o); });
   [...vtypes].sort().forEach(t=>{ const o=document.createElement("option"); o.value=t; o.textContent=t; $("fVtype").appendChild(o); });
   $("fKeyword").addEventListener("input", ()=>{ recPage=0; renderRecords(); });
-  ["fYear","fType","fDept","fVtype","fCompany"].forEach(id=>$(id).addEventListener("change", ()=>{ recPage=0; renderRecords(); }));
+  ["fRisk","fYear","fType","fDept","fVtype","fCompany"].forEach(id=>$(id).addEventListener("change", ()=>{ recPage=0; renderRecords(); }));
   $("btnReset").onclick = ()=>{
-    ["fKeyword","fYear","fType","fDept","fVtype","fCompany"].forEach(id=>$(id).value="");
+    ["fKeyword","fRisk","fYear","fType","fDept","fVtype","fCompany"].forEach(id=>$(id).value="");
     recPage=0; renderRecords();
   };
   $("btnPrev").onclick = ()=>{ if(recPage>0){recPage--; renderRecords();} };
   $("btnNext").onclick = ()=>{ if((recPage+1)*REC_PER_PAGE<recFiltered.length){recPage++; renderRecords();} };
 }
 
-function applyFilter(){
+function renderRecords(){
   const kw = ($("fKeyword").value||"").trim().toLowerCase();
-  const y = $("fYear").value, t = $("fType").value, d = $("fDept").value, vt = $("fVtype").value, cp = $("fCompany").value;
+  const rk = $("fRisk").value, y = $("fYear").value, t = $("fType").value, d = $("fDept").value, vt = $("fVtype").value, cp = $("fCompany").value;
   recFiltered = joined.filter(r=>{
-    if(kw){
-      const hay = (r.approval_no+" "+r.plate_raw+" "+(r.sender||"")+" "+r.vplate).toLowerCase();
-      if(!hay.includes(kw)) return false;
-    }
+    if(kw && !(`${r.approval_no} ${r.plate_raw} ${r.sender||""} ${r.vplate} ${r.items||""}`).toLowerCase().includes(kw)) return false;
+    if(rk && r.risk_level !== rk) return false;
     if(y && yearOf(r.draft_time)!==+y) return false;
     if(t && (r.repair_type||"未知")!==t) return false;
     if(d && (r.create_dept||"未知")!==d) return false;
     if(vt && r.vtype!==vt) return false;
     if(cp && (r.cost_by_company||"")!==cp) return false;
     return true;
-  }).sort((a,b)=>String(b.draft_time||"").localeCompare(String(a.draft_time||"")));
-}
+  }).sort((a,b)=>(b.draft_time||"").localeCompare(a.draft_time||""));
 
-function renderRecords(){
-  applyFilter();
-  const total = recFiltered.reduce((s,r)=>s+(r.cost||0),0);
-  $("recSummary").innerHTML = `共 <b>${recFiltered.length}</b> 条记录，合计 <b>${FMT(total)}</b>`;
-  const pages = Math.max(1, Math.ceil(recFiltered.length/REC_PER_PAGE));
-  if(recPage>=pages) recPage = pages-1;
-  const slice = recFiltered.slice(recPage*REC_PER_PAGE, (recPage+1)*REC_PER_PAGE);
-  $("recBody").innerHTML = slice.map(r=>{
-    const cls = r.typeClass, tag = `<span class="tag tag-${cls}">${esc(r.repair_type||"")}</span>`;
-    const link = r.doc_url
-      ? `<a class="link" href="${esc(r.doc_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(r.approval_no||"-")}</a>`
-      : esc(r.approval_no||"-");
-    const itemsTxt = String(r.items||"");
+  const sum = recFiltered.reduce((s,r)=>s+(r.cost||0),0);
+  $("recSummary").textContent = `共 ${recFiltered.length} 条记录 · 费用合计 ${FMT(sum)}`;
+  const start = recPage * REC_PER_PAGE;
+  const page = recFiltered.slice(start, start + REC_PER_PAGE);
+  $("recBody").innerHTML = page.length ? page.map(r=>{
+    const noHtml = r.doc_url ? `<a class="link mono" href="${esc(r.doc_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(r.approval_no)}</a>` : `<span class="mono">${esc(r.approval_no)}</span>`;
+    const plateHtml = r.vplate ? `<button class="plate-btn" onclick="jumpToVehicle('${esc(r.vplate)}')">${esc(r.vplate)}</button>` : `<span class="mono">${esc(r.plate_raw||"-")}</span>`;
     return `<tr>
-      <td class="mono">${link}</td>
-      <td><b>${esc(r.plate_raw)}</b>${r.vplate && r.vplate!==r.plate_raw ? `<br><span class="badge">${esc(r.vplate)}</span>`:""}</td>
+      <td>${riskBadge(r.risk_level, r.risk_score)}</td>
+      <td>${noHtml}</td>
+      <td>${plateHtml}</td>
       <td>${esc(r.sender||"-")}</td>
-      <td>${tag}</td>
-      <td class="num"><b>${FMT(r.cost)}</b></td>
-      <td>${esc(r.cost_by_company||"-")}</td>
-      <td class="mono" style="font-size:12px">${esc(r.draft_time||"-")}</td>
-      <td style="font-size:12px">${esc(r.create_dept||"-")}</td>
-      <td class="items-cell" title="${esc(itemsTxt)}">${esc(itemsTxt.length>40 ? itemsTxt.slice(0,40)+"…" : itemsTxt)}</td>
+      <td><span class="tag tag-${r.typeClass}">${esc(r.repair_type||"-")}</span></td>
+      <td class="num"><strong>${FMT(r.cost)}</strong></td>
+      <td>${esc((r.draft_time||"").slice(0,10))}</td>
+      <td style="font-size:12px;">${esc(r.create_dept||"-")}</td>
+      <td class="items-cell">${esc(cleanItemsText(r.items)||"-")}</td>
     </tr>`;
-  }).join("") || `<tr><td colspan="9" class="empty">无匹配记录</td></tr>`;
-  $("recPageInfo").textContent = `第 ${recPage+1} / ${pages} 页`;
-  $("btnPrev").disabled = recPage<=0;
-  $("btnNext").disabled = (recPage+1)*REC_PER_PAGE>=recFiltered.length;
+  }).join("") : '<tr><td colspan="9" class="empty">无匹配维修记录</td></tr>';
+  const totalPages = Math.max(1, Math.ceil(recFiltered.length / REC_PER_PAGE));
+  $("recPageInfo").textContent = `第 ${recPage+1} / ${totalPages} 页`;
+  $("btnPrev").disabled = recPage <= 0;
+  $("btnNext").disabled = recPage >= totalPages - 1;
 }
 
-let vehList = [], vehFiltered = [], vehRecCnt = {};
-function refreshVehList(){
-  const showScrapped = $("vehShowScrapped").checked;
-  const kw = ($("vehSearch").value||"").trim().toLowerCase();
-  vehList = DATA.vehicles.filter(v => showScrapped || v.status==="在用").slice();
-  vehList.sort((a,b)=>(vehRecCnt[b.id]||0)-(vehRecCnt[a.id]||0) || String(a.plate).localeCompare(String(b.plate)));
-  vehFiltered = kw
-    ? vehList.filter(v=>(v.plate+" "+(v.plate_raw||"")+" "+(v.owner||"")+" "+(v.dept||"")).toLowerCase().includes(kw))
-    : vehList.slice();
-  fillVehSelect();
-  if(vehFiltered.length) showVeh(vehFiltered[0]);
-}
-
-function initVehicleTab(){
-  vehRecCnt = {};
-  for(const r of joined){ if(r.vehicle_id!=null) vehRecCnt[r.vehicle_id] = (vehRecCnt[r.vehicle_id]||0)+1; }
-  $("vehSearch").addEventListener("input", refreshVehList);
-  $("vehShowScrapped").addEventListener("change", refreshVehList);
-  $("vehSelect").addEventListener("change", e=>{
-    const v = VEH[+e.target.value];
-    if(v) showVeh(v);
-  });
-  refreshVehList();
-}
-
-function fillVehSelect(){
-  const sel = $("vehSelect");
-  const cur = sel.value;
-  sel.innerHTML = vehFiltered.map(v=>{
-    const cnt = vehRecCnt[v.id] || 0;
-    const st = v.status !== "在用" ? ` [${v.status}]` : "";
-    return `<option value="${v.id}">${esc(v.plate)}${esc(st)} · ${esc(v.vehicle_type)} · ${esc(v.dept||"-")} · ${cnt}次维修</option>`;
-  }).join("");
-  if(cur && vehFiltered.some(v=>v.id===+cur)) sel.value = cur;
-  else if(vehFiltered.length) sel.value = vehFiltered[0].id;
-}
-
-function showVeh(v){
-  const recs = joined.filter(r=>r.vehicle_id===v.id).sort((a,b)=>String(b.draft_time||"").localeCompare(String(a.draft_time||"")));
-  const total = recs.reduce((s,r)=>s+(r.cost||0),0);
-  const company = recs.reduce((s,r)=>s+((r.cost_by_company==="是")?(r.cost||0):0),0);
-  const years = new Set(recs.map(r=>yearOf(r.draft_time)).filter(Boolean));
-  $("vehDetail").innerHTML = `
-    <div class="veh-card">
-      <div class="item"><div class="l">车牌</div><div class="v">${esc(v.plate)}</div></div>
-      <div class="item"><div class="l">类型</div><div class="v">${esc(v.vehicle_type)}</div></div>
-      <div class="item"><div class="l">品牌型号</div><div class="v" style="font-size:13px">${esc(v.brand_model||"-")}</div></div>
-      <div class="item"><div class="l">购置日期</div><div class="v" style="font-size:13px">${esc(v.purchase_date||"-")}</div></div>
-      <div class="item"><div class="l">部门 / 班组</div><div class="v" style="font-size:13px">${esc(v.dept||"-")} / ${esc(v.team||"-")}</div></div>
-      <div class="item"><div class="l">负责人</div><div class="v" style="font-size:13px">${esc(v.owner||"-")}</div></div>
-      <div class="item"><div class="l">状态</div><div class="v" style="font-size:13px">${esc(v.status||"-")}</div></div>
-    </div>
-    <div class="veh-stats">
-      <div class="s"><div class="l">维修次数</div><div class="v">${recs.length} 次</div></div>
-      <div class="s"><div class="l">维修总费用</div><div class="v">${FMT(total)}</div></div>
-      <div class="s"><div class="l">公司承担</div><div class="v">${FMT(company)}</div></div>
-      <div class="s"><div class="l">年均费用</div><div class="v">${recs.length? FMT(total/Math.max(1, years.size)) : "-"}</div></div>
-      <div class="s"><div class="l">维修年份</div><div class="v" style="font-size:14px">${years.size? [...years].sort().join("、") : "-"}</div></div>
-    </div>
-    ${v.usage_note? `<div class="panel" style="padding:10px 14px;margin-bottom:14px;background:#fdf9ef;border-color:#f0e3c0;color:#8a6d1f;font-size:12px"><b>业务标签：</b>${esc(v.usage_note)}</div>`:""}
-    <div class="panel">
-      <h2>维修明细（${recs.length} 条）</h2>
-      <div style="max-height:480px;overflow:auto;">
-      <table>
-        <thead><tr><th>编号</th><th>类型</th><th class="num">费用(¥)</th><th>公司承担</th><th>起草时间</th><th>送修人</th><th>维保项目</th></tr></thead>
-        <tbody>${recs.map(r=>{
-          const cls = r.typeClass;
-          const link = r.doc_url
-            ? `<a class="link" href="${esc(r.doc_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(r.approval_no||"-")}</a>`
-            : esc(r.approval_no||"-");
-          const itemsTxt = String(r.items||"");
-          return `<tr>
-            <td class="mono">${link}</td>
-            <td><span class="tag tag-${cls}">${esc(r.repair_type||"")}</span></td>
-            <td class="num"><b>${FMT(r.cost)}</b></td>
-            <td>${esc(r.cost_by_company||"-")}</td>
-            <td class="mono" style="font-size:12px">${esc(r.draft_time||"-")}</td>
-            <td style="font-size:12px">${esc(r.sender||"-")}</td>
-            <td class="items-cell" title="${esc(itemsTxt)}">${esc(itemsTxt.length>50? itemsTxt.slice(0,50)+"…":itemsTxt)}</td>
-          </tr>`;
-        }).join("") || `<tr><td colspan="7" class="empty">该车暂无维修记录</td></tr>`}</tbody>
-      </table>
-      </div>
-    </div>`;
-  $("vehSelect").value = v.id;
-}
-
+/* ---------- TAB 5: 统计分析与修理厂比价 ---------- */
 function renderStats(){
-  const byVt = {};
+  const vtypes = ["汽车","摩托车","电动车"];
+  const vtCost = {}, vtCnt = {};
+  for(const t of vtypes){ vtCost[t]=0; vtCnt[t]=0; }
+  for(const v of DATA.vehicles) if(v.status==="在用" && v.vehicle_type in vtCnt) vtCnt[v.vehicle_type]++;
+  for(const r of vehicleJoined) if(r.vstatus==="在用" && r.vtype in vtCost) vtCost[r.vtype] += (r.cost||0);
+  barChart($("chartVtype"), vtypes.map(t=>({label:`${t}(${vtCnt[t]}辆)`, value:Math.round(vtCost[t])})), {showVal:true, valFmt:FMT0});
+  $("legendVtype").innerHTML = vtypes.map(t=>`<span><i style="background:#2563eb"></i>${t}：在用 ${vtCnt[t]} 辆，车均 ${FMT0(vtCost[t]/Math.max(vtCnt[t],1))}</span>`).join("");
+
+  const ys = {};
+  for(const r of vehicleJoined){
+    const y = yearOf(r.draft_time); if(!y) continue;
+    ys[y] = ys[y] || {fault:0,audit:0,maint:0,cnt:0};
+    if(r.typeClass in ys[y]) ys[y][r.typeClass] += (r.cost||0);
+    ys[y].cnt++;
+  }
+  const yKeys = Object.keys(ys).sort();
+  barChart($("chartYearStack"), yKeys.map(y=>({label:y+"年", value:Math.round(ys[y].fault), color:"#dc2626"})), {showVal:true, valFmt:FMT0});
+  $("legendStack").innerHTML = yKeys.map(y=>`<span><i style="background:#dc2626"></i>${y}年：故障 ${FMT0(ys[y].fault)} / 保养 ${FMT0(ys[y].maint)} / 年审 ${FMT0(ys[y].audit)}</span>`).join("");
+
+  const nowY = new Date().getFullYear();
+  const buckets = ["0-3年","4-7年","8-11年","12年以上"];
+  const ageCost = {}, ageCnt = {};
+  buckets.forEach(b=>{ ageCost[b]=0; ageCnt[b]=0; });
+  const vidBucket = {};
   for(const v of DATA.vehicles){
     if(v.status!=="在用") continue;
-    const k = v.vehicle_type || "未知";
-    byVt[k] = byVt[k] || {cnt:0, cost:0};
-    byVt[k].cnt++;
+    const py = yearOf(v.purchase_date);
+    if(!py) continue;
+    const age = nowY - py;
+    const b = age<=3?"0-3年":(age<=7?"4-7年":(age<=11?"8-11年":"12年以上"));
+    ageCnt[b]++; vidBucket[v.id] = b;
   }
   for(const r of vehicleJoined){
-    if(r.vstatus!=="在用") continue;
-    const k = r.vtype;
-    if(k && byVt[k]) byVt[k].cost += (r.cost||0);
+    const b = vidBucket[r.vehicle_id];
+    if(b) ageCost[b] += (r.cost||0);
   }
-  const vtItems = Object.entries(byVt).sort((a,b)=>b[1].cost-a[1].cost);
-  hBarChart($("chartVtype"), vtItems.map(([label,v])=>({label, value:Math.round(v.cost)})),
-    {color:"#3b82c4", fmt:FMT});
-  $("legendVtype").innerHTML = vtItems.map(([k,v])=>`<span>${esc(k)}：在用 ${v.cnt} 辆 · 费用 ${FMT(v.cost)} · 车均 ${FMT(v.cost/Math.max(1,v.cnt))}</span>`).join("");
+  barChart($("chartAge"), buckets.map(b=>({label:`${b}(${ageCnt[b]}辆)`, value:Math.round(ageCost[b]/Math.max(ageCnt[b],1)), color:"#0d9488"})), {showVal:true, valFmt:FMT0});
+  $("legendAge").innerHTML = buckets.map(b=>`<span><i style="background:#0d9488"></i>${b}：${ageCnt[b]} 辆，车均 ${FMT0(ageCost[b]/Math.max(ageCnt[b],1))}</span>`).join("");
 
-  const yset = new Set();
-  for(const r of vehicleJoined){ const y=yearOf(r.draft_time); if(y) yset.add(y); }
-  const years = [...yset].sort();
-  const stack = {fault:{}, audit:{}, maint:{}, other:{}};
-  for(const r of vehicleJoined){ const y=yearOf(r.draft_time); if(y) stack[r.typeClass][y] = (stack[r.typeClass][y]||0)+(r.cost||0); }
-  const w = $("chartYearStack").clientWidth || 560, h = 200, padL=66, padR=10, padT=16, padB=26;
-  const max = Math.max(1, ...years.map(y=>["fault","audit","maint","other"].reduce((s,k)=>s+(stack[k][y]||0),0)));
-  const gap = (w-padL-padR)/Math.max(years.length,1), bw = Math.min(46, gap*0.6);
-  let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
-  for(let g=0;g<=4;g++){ const y=padT+(h-padT-padB)*(1-g/4); svg+=`<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#eef1f6"/><text x="${padL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#9aa3af">${Math.round(max*g/4)}</text>`; }
-  years.forEach((y,i)=>{
-    const x = padL + i*gap + (gap-bw)/2;
-    let accH = 0;
-    for(const k of ["fault","audit","maint","other"]){
-      const val = stack[k][y]||0;
-      if(!val) continue;
-      const vh = (h-padT-padB)*(val/max);
-      svg += `<rect x="${x}" y="${padT+(h-padT-padB)-accH-vh}" width="${bw}" height="${vh}" rx="1" fill="${TYPE_COLOR[k]}"/>`;
-      accH += vh;
-    }
-    svg += `<text x="${x+bw/2}" y="${h-8}" text-anchor="middle" font-size="10" fill="#6b7280">${y}</text>`;
-  });
-  svg += `</svg>`;
-  $("chartYearStack").innerHTML = svg;
-  $("legendStack").innerHTML = ["fault","audit","maint","other"].map(k=>`<span><i style="background:${TYPE_COLOR[k]}"></i>${TYPE_NAME[k]}</span>`).join("");
+  barChart($("chartYearCount"), yKeys.map(y=>({label:y+"年", value:ys[y].cnt, color:"#7c3aed"})), {showVal:true, valFmt:v=>v+"单"});
 
-  const nowYear = new Date().getFullYear();
-  const order = ["0-3年", "4-6年", "7-9年", "10-12年", "12年以上", "购置日未知"];
-  const bucketOf = pdate => {
-    const pm = String(pdate||"").match(/(\d{4})/);
-    if(!pm) return "购置日未知";
-    const age = nowYear - +pm[1];
-    return age>12?"12年以上": age>=10?"10-12年": age>=7?"7-9年": age>=4?"4-6年":"0-3年";
-  };
-  const cntByAge = {}, costByAge = {};
-  for(const v of DATA.vehicles){
-    if(v.status!=="在用") continue;
-    const b = bucketOf(v.purchase_date);
-    cntByAge[b] = (cntByAge[b]||0) + 1;
-  }
-  for(const r of vehicleJoined){
-    const v = r.vehicle_id!=null ? VEH[r.vehicle_id] : null;
-    if(!v || v.status!=="在用") continue;
-    const b = bucketOf(v.purchase_date);
-    costByAge[b] = (costByAge[b]||0) + (r.cost||0);
-  }
-  const activeBuckets = order.filter(b => cntByAge[b] > 0);
-  const ageItems = activeBuckets.map(b => ({
-    label: b, value: Math.round((costByAge[b]||0) / cntByAge[b])
-  }));
-  barChart($("chartAge"), ageItems, {height:190, showVal:true, valFmt:v=>v>=10000?(v/10000).toFixed(1)+"万":v, color:"#8b5cf6"});
-  $("legendAge").innerHTML = activeBuckets.map(b=>`<span>${b}：${cntByAge[b]} 辆在用 · 车均 ${FMT((costByAge[b]||0)/cntByAge[b])}</span>`).join("");
-
-  const cntByY = {};
-  for(const r of vehicleJoined){ const y=yearOf(r.draft_time); if(y) cntByY[y]=(cntByY[y]||0)+1; }
-  barChart($("chartYearCount"), Object.keys(cntByY).sort().map(y=>({label:y+"年", value:cntByY[y]})),
-    {height:190, showVal:true, color:"#0d9488"});
+  // 修理厂均价对比
+  const vStats = Object.values((DATA.risk && DATA.risk.baselines && DATA.risk.baselines.vendor_stats) || {})
+    .sort((a,b)=>b.premium_ratio - a.premium_ratio);
+  $("vendorBenchBody").innerHTML = vStats.length ? vStats.map(x=>{
+    const diffPct = ((x.premium_ratio - 1)*100).toFixed(1);
+    const badge = x.premium_ratio >= 1.25
+      ? '<span class="tag risk-high">🔴 溢价偏高（须比价复核）</span>'
+      : (x.premium_ratio >= 1.10 ? '<span class="tag risk-medium">🟡 略高于均值</span>' : '<span class="tag risk-low">🟢 价格合理</span>');
+    return `<tr>
+      <td>${esc(x.vtype)}</td>
+      <td><strong>${esc(x.vendor)}</strong></td>
+      <td class="num">${x.count} 单</td>
+      <td class="num"><strong>${FMT(x.mean)}</strong></td>
+      <td class="num">${FMT(x.fleet_mean)}</td>
+      <td class="num" style="color:${x.premium_ratio>=1.25?"var(--red)":"var(--sub)"};font-weight:700;">${diffPct>=0?"+":""}${diffPct}%</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join("") : '<tr><td colspan="7" class="empty">暂无修理厂统计数据</td></tr>';
 }
-
-document.querySelectorAll("#tabs button").forEach(btn=>{
-  btn.addEventListener("click", ()=>{
-    document.querySelectorAll("#tabs button").forEach(b=>b.classList.remove("active"));
-    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
-    btn.classList.add("active");
-    $("tab-"+btn.dataset.tab).classList.add("active");
-    setTimeout(()=>{
-      if(btn.dataset.tab==="overview") renderOverview();
-      if(btn.dataset.tab==="stats") renderStats();
-    }, 30);
-  });
-});
 
 boot();
 </script>

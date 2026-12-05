@@ -22,7 +22,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--open", action="store_true", help="启动后自动打开浏览器")
     args = ap.parse_args(argv)
 
-    repair_srv = create_server(settings.repair_db, host=args.host, port=args.repair_port)
+    repair_srv = create_server(
+        settings.repair_db,
+        host=args.host,
+        port=args.repair_port,
+        oa_url=f"http://{args.host}:{args.oa_port}",
+    )
     oa_srv = create_mock_oa_server(
         settings.repo_root / "data" / "mock_oa" / "mock_oa.db",
         settings.repo_root / "data" / "mock_oa" / "attachments",

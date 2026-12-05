@@ -23,6 +23,7 @@ from vehicle_mgmt.common.db import connect, now_str
 from vehicle_mgmt.common.plate import build_plate_index, clean_plate_chars, match_vehicle
 from vehicle_mgmt.common.url import normalize_oa_doc_url, strip_oa_domain_suffix
 from vehicle_mgmt.config import Settings, get_settings
+from vehicle_mgmt.repair.risk_engine import evaluate_pending_candidate, scan_database_risks
 from vehicle_mgmt.repair.schema import ensure_repair_schema
 
 
@@ -203,6 +204,10 @@ def check_plate(plate_raw: str, db_path: str | Path) -> dict[str, object]:
         result["signals"] = signals
 
     conn.close()
+    if v is not None:
+        risk_scan = scan_database_risks(db_path, plate=v["plate"], min_level="medium")
+        result["risk_summary"] = risk_scan["summary"]
+        result["risk_records"] = risk_scan["records"]
     return result
 
 
@@ -322,6 +327,14 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch.add_argument("todo_unid")
     p_chk = sub.add_parser("check-plate", help="核对台账与历史维修记录")
     p_chk.add_argument("plate")
+    p_risk = sub.add_parser("check-risk", help="对待审单据实时运行 8 维异常与套现风控评估")
+    p_risk.add_argument("--plate", required=True)
+    p_risk.add_argument("--repair-type", default="故障维修")
+    p_risk.add_argument("--cost", type=float, required=True)
+    p_risk.add_argument("--items", default="")
+    p_risk.add_argument("--vendor", default="")
+    p_risk.add_argument("--draft-time", default="")
+    p_risk.add_argument("--approval-no", default="PENDING")
     p_app = sub.add_parser("approve", help="审核通过（呈领导审批）")
     p_app.add_argument("approval_no")
     p_app.add_argument("--comment", default="已审核。台账与报价单核验一致，呈领导审批。")
@@ -343,6 +356,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\n[written] {out_file}", file=sys.stderr)
         elif args.cmd == "check-plate":
             print(json.dumps(check_plate(args.plate, args.db), ensure_ascii=False, indent=2))
+        elif args.cmd == "check-risk":
+            res = evaluate_pending_candidate(
+                args.db,
+                plate=args.plate,
+                repair_type=args.repair_type,
+                cost=args.cost,
+                items_text=args.items,
+                vendor=args.vendor,
+                draft_time=args.draft_time,
+                approval_no=args.approval_no,
+            )
+            print(json.dumps(res, ensure_ascii=False, indent=2))
         elif args.cmd in ("approve", "reject"):
             res = decide_mock_todo(args.approval_no, args.cmd, args.comment, settings, oa_mode=args.oa_mode)
             print(json.dumps(res, ensure_ascii=False, indent=2))
