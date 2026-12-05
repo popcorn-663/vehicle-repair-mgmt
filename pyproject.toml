@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vehicle-repair-mgmt"
+version = "1.0.0"
+description = "车辆维修维保整体管理智能体（双角色 user/admin 技能包 + 高仿真模拟 OA + 本地 HTML 工作台 + 脱敏仿真闭环）"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+demo = [
+    "pillow>=10.0",
+    "openpyxl>=3.1",
+]
+oa = [
+    "requests>=2.31",
+]
+all = [
+    "pillow>=10.0",
+    "openpyxl>=3.1",
+    "requests>=2.31",
+]
+dev = [
+    "pytest>=8.0",
+    "pillow>=10.0",
+    "openpyxl>=3.1",
+    "requests>=2.31",
+]
+
+[project.scripts]
+vm = "vehicle_mgmt.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"vehicle_mgmt.web.repair_app" = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

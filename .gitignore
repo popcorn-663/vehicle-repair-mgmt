@@ -1,0 +1,39 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & local environment
+.env
+.env.local
+*.ltpa*
+.ltpa_tmp
+
+# Runtime outputs, staging scratch, generated reports & DB backups
+runtime/
+output/
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.bak*
+*.bak_*
+_raw_*.json
+_banjie_*.json
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.tmp
+~$*.xlsx
